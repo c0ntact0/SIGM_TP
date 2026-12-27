@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+__MACOSX/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Configuração local e credenciais
+.env
+.pgpass
+
+# QGIS - ficheiros de backup
+*.qgz~
+*.qgs~
+*.qgs.bak
+
+# Ficheiros temporários e logs
+*.tmp
+*.log
+
+# LaTeX - ficheiros intermédios
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.xdv
+
+# VS Code - histórico local
+.history/
