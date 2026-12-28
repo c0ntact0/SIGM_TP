@@ -81,13 +81,14 @@ CREATE TABLE cinematica (
 
 CREATE TABLE cinematica_hist (
     id_objecto integer NOT NULL REFERENCES cinematica(id_objecto),
-    instante bigint NOT NULL CHECK (instante >= 0),
+    num_ordem bigint NOT NULL CHECK (num_ordem >= 0),
+    instante double precision NOT NULL CHECK (instante >= 0 AND instante < 'Infinity'::double precision),
     g_posicao geometry(Point, 0) NOT NULL,
     orientacao real NOT NULL CHECK (orientacao >= 0 AND orientacao < 2 * pi()),
     velocidade t_velocidade NOT NULL,
     aceleracao t_aceleracao NOT NULL,
     estado t_estado NOT NULL,
-    PRIMARY KEY (id_objecto, instante),
+    PRIMARY KEY (id_objecto, num_ordem),
     CONSTRAINT ck_cinematica_hist_posicao CHECK (
         ST_SRID(g_posicao) = 0 AND NOT ST_IsEmpty(g_posicao)
         AND ST_IsValid(g_posicao)
