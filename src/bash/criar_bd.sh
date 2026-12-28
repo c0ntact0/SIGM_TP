@@ -17,7 +17,7 @@ for cmd in createdb psql; do
     }
 done
 
-for file in 00_extensoes.sql 01_tipos.sql; do
+for file in 00_extensoes.sql 01_tipos.sql 02_operadores.sql; do
     [[ -r "$SQL_DIR/$file" ]] || {
         printf 'Ficheiro SQL não encontrado: %s\n' "$SQL_DIR/$file" >&2
         exit 1
@@ -30,7 +30,8 @@ createdb --maintenance-db=postgres --template=template0 -- "$DB_NAME"
 if ! psql -X --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 \
     --single-transaction \
     --file="$SQL_DIR/00_extensoes.sql" \
-    --file="$SQL_DIR/01_tipos.sql"; then
+    --file="$SQL_DIR/01_tipos.sql" \
+    --file="$SQL_DIR/02_operadores.sql"; then
     printf 'Inicialização falhou. A base de dados %s foi conservada para diagnóstico.\n' "$DB_NAME" >&2
     exit 1
 fi
