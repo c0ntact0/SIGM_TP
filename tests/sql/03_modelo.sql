@@ -9,6 +9,8 @@ DECLARE
     o1 integer;
     o2 integer;
     o3 integer;
+    s1 integer;
+    s2 integer;
     figura geometry := ST_GeomFromText('POLYGON((2 0,-1 1,-1 -1,2 0))', 0);
     pos geometry := ST_MakePoint(0,0);
     v t_velocidade := ROW(ROW(0,0)::t_vector,0)::t_velocidade;
@@ -40,11 +42,14 @@ BEGIN
         VALUES (nome_teste || '_3',figura,'#0000FF',tm) RETURNING id INTO o3;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
         VALUES (o1,pos,0,v,a),(o2,pos,0,v,a),(o3,pos,0,v,a);
-    INSERT INTO cinematica_hist(id_objecto,num_ordem,instante,g_posicao,orientacao,velocidade,aceleracao,estado)
-        VALUES (o1,0,0,pos,0,v,a,'vaguear'),(o1,1,0.01,pos,0,v,a,'vaguear'),
-               (o2,0,0,pos,0,v,a,'vaguear'),(o2,1,0.01,pos,0,v,a,'vaguear');
+    INSERT INTO simulacao(passo_temporal) VALUES (0.01) RETURNING id INTO s1;
+    INSERT INTO simulacao(passo_temporal) VALUES (0.05) RETURNING id INTO s2;
+    INSERT INTO cinematica_hist(id_objecto,id_simulacao,num_passo,instante,g_posicao,orientacao,velocidade,aceleracao,estado)
+        VALUES (o1,s1,0,0,pos,0,v,a,'vaguear'),(o1,s1,1,0.01,pos,0,v,a,'vaguear'),
+               (o2,s1,0,0,pos,0,v,a,'vaguear'),(o2,s1,1,0.01,pos,0,v,a,'vaguear'),
+               (o1,s2,0,0,pos,0,v,a,'vaguear'),(o1,s2,1,0.05,pos,0,v,a,'vaguear');
     INSERT INTO perseguir VALUES (o1,o2,1,1);
-    RAISE NOTICE 'Inserções válidas nas oito relações: OK';
+    RAISE NOTICE 'Inserções válidas nas nove relações: OK';
 
     -- Cada comando inválido é executado numa subtransação.
     FOR teste IN SELECT * FROM (VALUES
@@ -63,11 +68,15 @@ BEGIN
         ('orientação inválida', format('UPDATE cinematica SET orientacao=7 WHERE id_objecto=%s',o1), '23514'),
         ('componente nula', format('UPDATE cinematica SET velocidade=ROW(ROW(NULL,0)::t_vector,0)::t_velocidade WHERE id_objecto=%s',o1), '23514'),
         ('componente infinita', format('UPDATE cinematica SET aceleracao=ROW(ROW(0,0)::t_vector,%L::real)::t_aceleracao WHERE id_objecto=%s','Infinity',o1), '23514'),
-        ('instante negativo', format('UPDATE cinematica_hist SET instante=-1 WHERE id_objecto=%s AND num_ordem=0',o1), '23514'),
-        ('ordem negativa', format('UPDATE cinematica_hist SET num_ordem=-1 WHERE id_objecto=%s AND num_ordem=0',o1), '23514'),
-        ('instante não finito', format('UPDATE cinematica_hist SET instante=%L WHERE id_objecto=%s AND num_ordem=0','NaN',o1), '23514'),
-        ('instante infinito', format('UPDATE cinematica_hist SET instante=%L WHERE id_objecto=%s AND num_ordem=0','Infinity',o1), '23514'),
-        ('histórico duplicado', format('INSERT INTO cinematica_hist(id_objecto,num_ordem,instante,g_posicao,orientacao,velocidade,aceleracao,estado) SELECT id_objecto,num_ordem,0.02,g_posicao,orientacao,velocidade,aceleracao,estado FROM cinematica_hist WHERE id_objecto=%s AND num_ordem=0',o1), '23505'),
+        ('instante negativo', format('UPDATE cinematica_hist SET instante=-1 WHERE id_objecto=%s AND num_passo=0',o1), '23514'),
+        ('passo temporal nulo', format('UPDATE simulacao SET passo_temporal=0 WHERE id=%s',s1), '23514'),
+        ('passo temporal infinito', format('UPDATE simulacao SET passo_temporal=%L WHERE id=%s','Infinity',s1), '23514'),
+        ('fim anterior ao início', format('UPDATE simulacao SET fim=inicio-interval ''1 second'' WHERE id=%s',s1), '23514'),
+        ('simulação obrigatória', format('UPDATE cinematica_hist SET id_simulacao=NULL WHERE id_objecto=%s AND num_passo=0',o1), '23502'),
+        ('passo negativo', format('UPDATE cinematica_hist SET num_passo=-1 WHERE id_objecto=%s AND num_passo=0',o1), '23514'),
+        ('instante não finito', format('UPDATE cinematica_hist SET instante=%L WHERE id_objecto=%s AND num_passo=0','NaN',o1), '23514'),
+        ('instante infinito', format('UPDATE cinematica_hist SET instante=%L WHERE id_objecto=%s AND num_passo=0','Infinity',o1), '23514'),
+        ('histórico duplicado', format('INSERT INTO cinematica_hist(id_objecto,id_simulacao,num_passo,instante,g_posicao,orientacao,velocidade,aceleracao,estado) SELECT id_objecto,id_simulacao,num_passo,0.02,g_posicao,orientacao,velocidade,aceleracao,estado FROM cinematica_hist WHERE id_objecto=%s AND num_passo=0',o1), '23505'),
         ('autoperseguição', format('INSERT INTO perseguir VALUES (%s,%s,1,1)',o3,o3), '23514'),
         ('alvo duplicado', format('INSERT INTO perseguir VALUES (%s,%s,1,1)',o3,o2), '23505')
     ) AS casos(nome, comando, esperado)
