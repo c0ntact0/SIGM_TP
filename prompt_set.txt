@@ -57,9 +57,3 @@ representação é mesmo um ponto, não existe outra representação como
 no caso atual, em que o objeto móvel será representado por um
 poligono."
 
-======================================================================
-DOCUMENTAÇÃO
-======================================================================
-
-"Ok, então vamos avançar. Consegues atualizar o relatório para esta
-primeira fase?"
