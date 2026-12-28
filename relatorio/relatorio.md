@@ -94,6 +94,8 @@ As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual co
 
 O fator de mobilidade influencia a aceleração linear e o limite local de velocidade, com coeficientes iniciais de 1.0 e 0.5, respetivamente. Para um fator de mobilidade f, os fatores efetivos são 1 + (f - 1) e 1 + 0.5(f - 1), exceto quando f = 0, caso em que ambos são nulos. Os limites absolutos do tipo de objeto prevalecem sempre. A aplicação ao limite local de velocidade evita a multiplicação cumulativa da velocidade. A combinação dos efeitos de rios e terrenos e a resolução de empates de prioridade serão definidas na implementação.
 
+A extensão comportamental do modelo inclui operadores definidos pelo utilizador para a soma e subtração de vetores, multiplicação por escalar e divisão por escalar, suportados por funções SQL ou PL/pgSQL. As funções de norma, normalização, produto escalar, limitação da magnitude e cálculo do vetor entre dois pontos permitem expressar diretamente as operações cinemáticas, de perceção, perseguição e fuga. A normalização do vetor nulo e a divisão por zero exigem tratamento explícito.
+
 As restrições declarativas asseguram as chaves, referências, domínios e validade das geometrias. As restrições dependentes de outras relações, incluindo os limites cinemáticos, a exclusividade dos papéis de perseguição e a existência obrigatória da cinemática, requerem mecanismos adicionais na base de dados.
 
 # Utilização de IA generativa
