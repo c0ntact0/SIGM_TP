@@ -53,7 +53,7 @@ Cada objeto móvel possui um tipo que define os limites de velocidade e acelera�
 
 A associação obrigatória 1:1 entre OBJECTO_MOVEL e CINEMATICA garante que cada objeto possui um estado cinemático atual, caracterizado pela posição, orientação, velocidade, aceleração e estado comportamental. A velocidade e a aceleração são atributos compostos, com componentes linear (x, y) e angular. A posição é um ponto correspondente ao centróide da figura geométrica. Os limites máximos das magnitudes lineares e angulares da velocidade e da aceleração são definidos em TIPO_OBJECTO_MOVEL.
 
-CINEMATICA_HIST é uma entidade fraca dependente de CINEMATICA, identificada pelo identificador desta e pela chave parcial num_ordem, correspondente ao número de ordem da iteração. O instante é um atributo não-chave. Cada ocorrência conserva o estado cinemático do objeto num instante, incluindo o comportamento do objeto. Os pictogramas pontuais de CINEMATICA e CINEMATICA_HIST representam posições individuais, não a forma do objeto. As trajetórias e as figuras históricas podem ser derivadas da sequência temporal de posições e orientações, evitando armazenar geometrias redundantes.
+CINEMATICA_HIST é uma entidade fraca dependente de CINEMATICA, identificada pelos identificadores de CINEMATICA e SIMULACAO e pela chave parcial num_passo, correspondente ao número de ordem da iteração. Cada execução é representada por SIMULACAO, com identificador, início e fim reais e passo temporal. O instante é um atributo não-chave. Cada ocorrência conserva o estado cinemático do objeto num instante, incluindo o comportamento do objeto. Os pictogramas pontuais de CINEMATICA e CINEMATICA_HIST representam posições individuais, não a forma do objeto. As trajetórias e as figuras históricas podem ser derivadas da sequência temporal de posições e orientações, evitando armazenar geometrias redundantes.
 
 ## Comportamentos e perceção
 
@@ -63,7 +63,7 @@ Como extensão comportamental, foram definidos três estados: VAGUEAR, PERSEGUIR
 
 # Modelo relacional-estendido
 
-A transformação do EA-EPE origina oito relações. As classificações 1:N são representadas por chaves estrangeiras obrigatórias; as associações M:N por relações com chave composta; e a associação unária PERSEGUIR por uma relação com duas chaves candidatas. OBJECTO_MOVEL e CINEMATICA permanecem separados, com chave primária partilhada, distinguindo a figura original do estado dinâmico. A existência obrigatória da cinemática requer uma restrição adicional. O histórico utiliza a chave composta (id_objecto, num_ordem).
+A transformação do EA-EPE origina nove relações. As classificações 1:N são representadas por chaves estrangeiras obrigatórias; as associações M:N por relações com chave composta; e a associação unária PERSEGUIR por uma relação com duas chaves candidatas. OBJECTO_MOVEL e CINEMATICA permanecem separados, com chave primária partilhada, distinguindo a figura original do estado dinâmico. A existência obrigatória da cinemática requer uma restrição adicional. O histórico utiliza a chave composta (id_objecto, id_simulacao, num_passo).
 
 ```text
 TIPO_TERRENO(id, nome, prioridade)
@@ -76,7 +76,8 @@ OBJECTO_MOVEL(id, nome, g_figura, cor,
   presa_activa, id_tipo_objecto)
 CINEMATICA(id_objecto, g_posicao, orientacao,
   velocidade, aceleracao, estado)
-CINEMATICA_HIST(id_objecto, num_ordem, instante,
+SIMULACAO(id, inicio, fim, passo_temporal)
+CINEMATICA_HIST(id_objecto, id_simulacao, num_passo, instante,
   g_posicao, orientacao, velocidade, aceleracao, estado)
 MOBILIDADE_TERRENO(id_tipo_terreno,
   id_tipo_objecto, factor_mobilidade)
@@ -84,7 +85,7 @@ PERSEGUIR(id_perseguidor, id_alvo,
   boost_perseguicao, boost_fuga)
 ```
 
-As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos (incluindo rios) e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares real, e um tipo enumerado t_estado (vaguear, perseguicao, fuga). O número de ordem histórico é um bigint não negativo, comum aos objetos atualizados na mesma iteração. O instante é um double precision em segundos desde o início da simulação, independente do tempo real de processamento. O passo temporal é fixo e configurável por execução; para um passo constante, o instante é calculado pelo produto do número de ordem pelo passo temporal, evitando a acumulação sucessiva de erros de arredondamento. Os cálculos cinemáticos utilizam segundos e radianos.
+As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos (incluindo rios) e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares real, e um tipo enumerado t_estado (vaguear, perseguicao, fuga). O número de ordem histórico é um bigint não negativo, comum aos objetos atualizados na mesma iteração. O instante é um double precision em segundos desde o início da simulação, independente do tempo real de processamento. O passo temporal é fixo e configurável por execução; para um passo constante, o instante é calculado pelo produto do número de ordem pelo passo temporal, evitando a acumulação sucessiva de erros de arredondamento. Os cálculos cinemáticos utilizam segundos e radianos. O refresh do QGIS é independente do passo temporal, preferencialmente um múltiplo inteiro deste em execução sincronizada com o tempo real; não garante sincronização efetiva. O histórico distingue execuções, sem conservar automaticamente versões dos parâmetros do cenário.
 
 O fator de mobilidade influencia a aceleração linear e o limite local de velocidade, com coeficientes iniciais de 1.0 e 0.5, respetivamente. Para um fator de mobilidade f, os fatores efetivos são 1 + (f - 1) e 1 + 0.5(f - 1), exceto quando f = 0, caso em que ambos são nulos. Os limites absolutos do tipo de objeto prevalecem sempre. A aplicação ao limite local de velocidade evita a multiplicação cumulativa da velocidade. A resolução de empates de prioridade será definida na implementação.
 
