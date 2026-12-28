@@ -48,7 +48,7 @@ O sistema representa um espaço bidimensional no qual objetos móveis interagem 
 
 ## Modelação espacial e mobilidade
 
-Cada terreno pertence a um tipo, cujo nome é único. Os terrenos e os rios são representados por polígonos, permitindo determinar a permanência de um objeto no seu interior. As associações M:N entre tipos de terreno e tipos de objeto móvel, e entre rios e tipos de objeto móvel, registam fatores de mobilidade não negativos. Na ausência de um fator específico, considera-se o valor unitário. A prioridade dos tipos de terreno permite resolver sobreposições, prevalecendo o efeito do tipo prioritário. A combinação dos efeitos de rios e terrenos será definida na implementação.
+Cada terreno pertence a um tipo, cujo nome é único, e pode possuir um nome individual. Os rios são representados como terrenos do tipo Rio, uma vez que partilham a representação poligonal e o mecanismo de influência sobre a mobilidade, sem atributos específicos de hidrografia neste modelo. A associação M:N entre tipos de terreno e tipos de objeto móvel regista fatores de mobilidade não negativos. Na ausência de um fator específico, considera-se o valor unitário. A prioridade dos tipos de terreno permite resolver sobreposições, incluindo as que envolvem rios, prevalecendo o efeito do tipo prioritário.
 
 Cada objeto móvel possui um tipo que define os limites de velocidade e aceleração lineares (`velocidade_max`, `aceleracao_max`) e angulares (`velocidade_angular_max`, `aceleracao_angular_max`), assim como as suas capacidades de perceção. A sua figura original é um polígono triangular, centrado na origem e orientado segundo o semieixo positivo de X. A figura permanece imutável, sendo a representação em cada instante obtida por rotação e translação. A cor individual permite distinguir os objetos na visualização.
 
@@ -66,12 +66,11 @@ Como extensão comportamental, foram definidos três estados: VAGUEAR, PERSEGUIR
 
 # Modelo relacional-estendido
 
-A transformação do EA-EPE origina dez relações. As classificações 1:N são representadas por chaves estrangeiras obrigatórias; as associações M:N por relações com chave composta; e a associação unária PERSEGUIR por uma relação com duas chaves candidatas. OBJECTO_MOVEL e CINEMATICA permanecem separados, com chave primária partilhada, distinguindo a figura original do estado dinâmico. A existência obrigatória da cinemática requer uma restrição adicional. O histórico utiliza a chave composta (id_objecto, instante).
+A transformação do EA-EPE origina oito relações. As classificações 1:N são representadas por chaves estrangeiras obrigatórias; as associações M:N por relações com chave composta; e a associação unária PERSEGUIR por uma relação com duas chaves candidatas. OBJECTO_MOVEL e CINEMATICA permanecem separados, com chave primária partilhada, distinguindo a figura original do estado dinâmico. A existência obrigatória da cinemática requer uma restrição adicional. O histórico utiliza a chave composta (id_objecto, instante).
 
 ```text
 TIPO_TERRENO(id, nome, prioridade)
-TERRENO(id, g_terreno, id_tipo_terreno)
-RIO(id, nome, g_rio)
+TERRENO(id, nome, g_terreno, id_tipo_terreno)
 TIPO_OBJECTO_MOVEL(id, nome, velocidade_max,
   aceleracao_max, velocidade_angular_max,
   aceleracao_angular_max, distancia_visao,
@@ -84,15 +83,13 @@ CINEMATICA_HIST(id_objecto, instante, g_posicao,
   orientacao, velocidade, aceleracao, estado)
 MOBILIDADE_TERRENO(id_tipo_terreno,
   id_tipo_objecto, factor_mobilidade)
-MOBILIDADE_RIO(id_rio, id_tipo_objecto,
-  factor_mobilidade)
 PERSEGUIR(id_perseguidor, id_alvo,
   boost_perseguicao, boost_fuga)
 ```
 
-As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos, rios e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares real, e um tipo enumerado t_estado (vaguear, perseguicao, fuga). O instante histórico é um bigint em milissegundos desde o início da simulação; os cálculos cinemáticos utilizam segundos e radianos.
+As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos (incluindo rios) e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares real, e um tipo enumerado t_estado (vaguear, perseguicao, fuga). O instante histórico é um bigint em milissegundos desde o início da simulação; os cálculos cinemáticos utilizam segundos e radianos.
 
-O fator de mobilidade influencia a aceleração linear e o limite local de velocidade, com coeficientes iniciais de 1.0 e 0.5, respetivamente. Para um fator de mobilidade f, os fatores efetivos são 1 + (f - 1) e 1 + 0.5(f - 1), exceto quando f = 0, caso em que ambos são nulos. Os limites absolutos do tipo de objeto prevalecem sempre. A aplicação ao limite local de velocidade evita a multiplicação cumulativa da velocidade. A combinação dos efeitos de rios e terrenos e a resolução de empates de prioridade serão definidas na implementação.
+O fator de mobilidade influencia a aceleração linear e o limite local de velocidade, com coeficientes iniciais de 1.0 e 0.5, respetivamente. Para um fator de mobilidade f, os fatores efetivos são 1 + (f - 1) e 1 + 0.5(f - 1), exceto quando f = 0, caso em que ambos são nulos. Os limites absolutos do tipo de objeto prevalecem sempre. A aplicação ao limite local de velocidade evita a multiplicação cumulativa da velocidade. A resolução de empates de prioridade será definida na implementação.
 
 A extensão comportamental do modelo inclui operadores definidos pelo utilizador para a soma e subtração de vetores, multiplicação por escalar e divisão por escalar, suportados por funções SQL ou PL/pgSQL. As funções de norma, normalização, produto escalar, limitação da magnitude e cálculo do vetor entre dois pontos permitem expressar diretamente as operações cinemáticas, de perceção, perseguição e fuga. A normalização do vetor nulo e a divisão por zero exigem tratamento explícito.
 
