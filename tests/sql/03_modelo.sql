@@ -40,8 +40,9 @@ BEGIN
         VALUES (nome_teste || '_3',figura,'#0000FF',tm) RETURNING id INTO o3;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
         VALUES (o1,pos,0,v,a),(o2,pos,0,v,a),(o3,pos,0,v,a);
-    INSERT INTO cinematica_hist(id_objecto,instante,g_posicao,orientacao,velocidade,aceleracao,estado)
-        VALUES (o1,0,pos,0,v,a,'vaguear'),(o1,500,pos,0,v,a,'vaguear');
+    INSERT INTO cinematica_hist(id_objecto,num_ordem,instante,g_posicao,orientacao,velocidade,aceleracao,estado)
+        VALUES (o1,0,0,pos,0,v,a,'vaguear'),(o1,1,0.01,pos,0,v,a,'vaguear'),
+               (o2,0,0,pos,0,v,a,'vaguear'),(o2,1,0.01,pos,0,v,a,'vaguear');
     INSERT INTO perseguir VALUES (o1,o2,1,1);
     RAISE NOTICE 'Inserções válidas nas oito relações: OK';
 
@@ -62,7 +63,7 @@ BEGIN
         ('orientação inválida', format('UPDATE cinematica SET orientacao=7 WHERE id_objecto=%s',o1), '23514'),
         ('componente nula', format('UPDATE cinematica SET velocidade=ROW(ROW(NULL,0)::t_vector,0)::t_velocidade WHERE id_objecto=%s',o1), '23514'),
         ('componente infinita', format('UPDATE cinematica SET aceleracao=ROW(ROW(0,0)::t_vector,%L::real)::t_aceleracao WHERE id_objecto=%s','Infinity',o1), '23514'),
-        ('instante negativo', format('UPDATE cinematica_hist SET instante=-1 WHERE id_objecto=%s AND instante=0',o1), '23514'),
+        ('instante negativo', format('UPDATE cinematica_hist SET instante=-1 WHERE id_objecto=%s AND num_ordem=0',o1), '23514'),
         ('histórico duplicado', format('INSERT INTO cinematica_hist SELECT * FROM cinematica_hist WHERE id_objecto=%s AND instante=0',o1), '23505'),
         ('autoperseguição', format('INSERT INTO perseguir VALUES (%s,%s,1,1)',o3,o3), '23514'),
         ('alvo duplicado', format('INSERT INTO perseguir VALUES (%s,%s,1,1)',o3,o2), '23505')
