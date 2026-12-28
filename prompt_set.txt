@@ -1,0 +1,65 @@
+SIGM — Trabalho Prático Final
+Grupo SIGM_14
+Ferramenta de IA generativa: ChatGPT
+
+Seleção dos prompts com contributo significativo para o desenvolvimento
+do trabalho, organizada por objetivo ou componente. São apresentados
+excertos das instruções efetivamente utilizadas, omitindo interações
+operacionais, repetições e detalhes sem relevância para a solução.
+
+======================================================================
+ARQUITETURA E ORGANIZAÇÃO DO SISTEMA
+======================================================================
+
+"Tendo em conta apenas os objetivos base, criei um workspace VS Code
+para o trabalho. Uma estrutura base segue em anexo. Deveremos usar
+scripts bash para criação de estruturas no postgres e python para o
+que necessitar de mais interactividade. Pensei em criar um CLI em
+python para executar cada uma das interações pedidas (perseguições e
+fugas). Analisa o zip e dá sugestões para a estrutura."
+
+"Quando eu disse que queria um CLI não era um cli por parametros mas
+sim um cli interativo, com menus."
+
+======================================================================
+OBJETIVO 1 — MODELO CONCEPTUAL EA-EPE
+======================================================================
+
+"Em anexo segue o enunciado do trabalho prático final de SIGM. Analisa
+e aguarda instruções"
+
+"Figura geométrica original: Concordo que seja imútável. Deverá ser um
+triangulo tipo seta. Cada OBJECTO_MOVEL deverá ter a sua cor para serem
+diferenciados;"
+
+"Limites cinemáticos angulares: concordo, mas não deveria ser
+implementado um mecanismo de visão e proximidade, de forma a que o
+perseguido veja e sinta o perseguidor."
+
+"A discutir. Como a simulação vai controlar os agentes (perseguidor e
+perseguido) enquanto não existe contacto 'visual' ou 'sensitivo'.
+Proponho parametros aleatórios para um estado vaguear. Também não será
+má ideia os OBJECTO_MOVEL terem estados associados conforme se estão a
+vaguear, em perseguição, ou em fuga. Em relação à CINEMATICA, não estou
+a ver como serão representados os atributos dos OBJECTO_MOVEL (cada um)
+naquele momento t."
+
+"Concordo com tudo. Acho que devemos ter um atributo algures para
+classificar os objetos móveis como presas passivas ou ativas, de forma
+a estar em linha com os objetivos 6. e 7."
+
+"Em anexo segue toda a documentação existente para a cadeira SIGM.
+Sei que algures a EA-EPE está referenciada"
+
+"explica porque CINEMATICA e CINEMATICA_HIST são pontos, na aula
+prática 4 o docente usa uma geometria g_posicao, mas nesse caso a
+representação é mesmo um ponto, não existe outra representação como
+no caso atual, em que o objeto móvel será representado por um
+poligono."
+
+======================================================================
+DOCUMENTAÇÃO
+======================================================================
+
+"Ok, então vamos avançar. Consegues atualizar o relatório para esta
+primeira fase?"
