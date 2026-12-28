@@ -50,7 +50,7 @@ O sistema representa um espaço bidimensional no qual objetos móveis interagem 
 
 Cada terreno pertence a um tipo, cujo nome é único. Os terrenos e os rios são representados por polígonos, permitindo determinar a permanência de um objeto no seu interior. As associações M:N entre tipos de terreno e tipos de objeto móvel, e entre rios e tipos de objeto móvel, registam fatores de mobilidade não negativos. Na ausência de um fator específico, considera-se o valor unitário. A prioridade dos tipos de terreno permite resolver sobreposições, prevalecendo o efeito do tipo prioritário. A combinação dos efeitos de rios e terrenos será definida na implementação.
 
-Cada objeto móvel possui um tipo que estabelece os limites das magnitudes da velocidade e da aceleração lineares e angulares, assim como as suas capacidades de perceção. A sua figura original é um polígono triangular, centrado na origem e orientado segundo o semieixo positivo de X. A figura permanece imutável, sendo a representação em cada instante obtida por rotação e translação. A cor individual permite distinguir os objetos na visualização.
+Cada objeto móvel possui um tipo que define os limites de velocidade e aceleração lineares (`velocidade_max`, `aceleracao_max`) e angulares (`velocidade_angular_max`, `aceleracao_angular_max`), assim como as suas capacidades de perceção. A sua figura original é um polígono triangular, centrado na origem e orientado segundo o semieixo positivo de X. A figura permanece imutável, sendo a representação em cada instante obtida por rotação e translação. A cor individual permite distinguir os objetos na visualização.
 
 ## Cinemática e histórico
 
