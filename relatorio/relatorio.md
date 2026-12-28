@@ -33,3 +33,31 @@ header-includes:
 \newpage{}
 
 Grupo: SIGM_14
+
+# Modelo conceptual EA-EPE
+
+O sistema representa um espaço bidimensional no qual objetos móveis interagem com terrenos e rios e desenvolvem comportamentos de perseguição e fuga. O modelo conceptual (Figura 1) segue a notação Entidade-Associação estendida com pictogramas espaciais (EA-EPE), apresentada nos materiais da unidade curricular, em particular em *Modelo Conceptual para Informação Espacial* (b06, pp. 6–7 e 15).
+
+![Modelo conceptual EA-EPE.](images/modelo_EA_EPE.svg){width=100%}
+
+## Modelação espacial e mobilidade
+
+Cada terreno pertence a um tipo, cujo nome é único. Os terrenos e os rios são representados por polígonos, permitindo determinar a permanência de um objeto no seu interior. As associações M:N entre tipos de terreno e tipos de objeto móvel, e entre rios e tipos de objeto móvel, registam fatores de mobilidade não negativos. Na ausência de um fator específico, considera-se o valor unitário. A prioridade dos tipos de terreno permite resolver sobreposições, prevalecendo o efeito do tipo prioritário. A combinação dos efeitos de rios e terrenos será definida na implementação.
+
+Cada objeto móvel possui um tipo que estabelece os limites das magnitudes da velocidade e da aceleração lineares, assim como as suas capacidades de perceção. A sua figura original é um polígono triangular, centrado na origem e orientado segundo o semieixo positivo de X. A figura permanece imutável, sendo a representação em cada instante obtida por rotação e translação. A cor individual permite distinguir os objetos na visualização.
+
+## Cinemática e histórico
+
+A associação obrigatória 1:1 entre OBJECTO_MOVEL e CINEMATICA garante que cada objeto possui um estado cinemático atual, caracterizado pelo instante, posição, orientação, velocidade, aceleração e estado comportamental. A velocidade e a aceleração são atributos compostos, com componentes linear (x, y) e angular. A posição é um ponto correspondente ao centróide da figura geométrica.
+
+CINEMATICA_HIST é uma entidade fraca dependente de CINEMATICA, identificada pelo identificador desta e pela chave parcial instante. Cada ocorrência conserva um estado anterior, incluindo o comportamento do objeto. Os pictogramas pontuais de CINEMATICA e CINEMATICA_HIST representam posições individuais, não a forma do objeto. As trajetórias e as figuras históricas podem ser derivadas da sequência temporal de posições e orientações, evitando armazenar geometrias redundantes.
+
+## Comportamentos e perceção
+
+A associação unária PERSEGUIR identifica o perseguidor e o alvo, com participação opcional e cardinalidade 1:1, e regista os parâmetros boost de perseguição e de fuga. Não são admitidas autoperseguições nem a acumulação simultânea dos dois papéis por um objeto. A classificação presa_activa distingue o alvo passivo (objetivo 6), que não reage ao perseguidor, do alvo ativo (objetivo 7), que pode fugir.
+
+Como extensão comportamental, foram definidos três estados: VAGUEAR, PERSEGUIR e FUGIR. A perceção combina um campo visual direcional, definido por alcance e abertura angular, com uma deteção omnidirecional por proximidade. A deteção do alvo desencadeia a perseguição; a deteção do perseguidor desencadeia a fuga apenas no caso de uma presa ativa. A perda de contacto permite regressar ao estado VAGUEAR sem eliminar a associação. Prevê-se um movimento pseudoaleatório com continuidade temporal e reflexão nas fronteiras do espaço, bem como a atualização dos objetos a partir de um mesmo instante temporal. Estas opções serão implementadas e validadas posteriormente.
+
+# Utilização de IA generativa
+
+Nesta fase, o ChatGPT foi utilizado como ferramenta de apoio à discussão da arquitetura, identificação de entidades, atributos e associações, análise de alternativas de modelação e elaboração do diagrama EA-EPE. As decisões conceptuais foram discutidas e validadas pelo utilizador, com recurso ao enunciado e aos materiais da unidade curricular. A IA também apoiou a redação desta secção. Os prompts relevantes deverão ser registados no ficheiro `prompt_set.txt`.
