@@ -1,6 +1,11 @@
 ---
 title: Trabalho Prático
-author: Grupo SIGM_14
+subtitle: |
+  Sistemas de Informação Geográfica e Multimédia (SIGM)  
+  Mestrado em Engenharia Informática e Multimédia (MEIM)  
+  Grupo SIGM_14
+author: 
+  - "48054 Rui Loureiro"
 include-before:
   - '`\newpage{}`{=latex}'
 lang: pt-PT
@@ -33,6 +38,7 @@ header-includes:
 \newpage{}
 
 Grupo: SIGM_14
+48054 Rui Loureiro
 
 # Modelo conceptual EA-EPE
 
@@ -58,6 +64,6 @@ A associação unária PERSEGUIR identifica o perseguidor e o alvo, com particip
 
 Como extensão comportamental, foram definidos três estados: VAGUEAR, PERSEGUIR e FUGIR. A perceção combina um campo visual direcional, definido por alcance e abertura angular, com uma deteção omnidirecional por proximidade. A deteção do alvo desencadeia a perseguição; a deteção do perseguidor desencadeia a fuga apenas no caso de uma presa ativa. A perda de contacto permite regressar ao estado VAGUEAR sem eliminar a associação. Prevê-se um movimento pseudoaleatório com continuidade temporal e reflexão nas fronteiras do espaço, bem como a atualização dos objetos a partir de um mesmo instante temporal. Estas opções serão implementadas e validadas posteriormente.
 
-# Utilização de IA generativa
+## Utilização de IA generativa
 
-Nesta fase, o ChatGPT foi utilizado como ferramenta de apoio à discussão da arquitetura, identificação de entidades, atributos e associações, análise de alternativas de modelação e elaboração do diagrama EA-EPE. As decisões conceptuais foram discutidas e validadas pelo utilizador, com recurso ao enunciado e aos materiais da unidade curricular. A IA também apoiou a redação desta secção. Os prompts relevantes deverão ser registados no ficheiro `prompt_set.txt`.
+Nesta fase, o ChatGPT foi utilizado como ferramenta de apoio à discussão da arquitetura, identificação de entidades, atributos e associações, análise de alternativas de modelação e elaboração do diagrama EA-EPE. As decisões conceptuais foram discutidas e validadas pelo utilizador, com recurso ao enunciado e aos materiais da unidade curricular. Os prompts relevantes deverão ser registados no ficheiro `prompt_set.txt`.
