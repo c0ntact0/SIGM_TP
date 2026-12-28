@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SQL_DIR="$SCRIPT_DIR/../sql"
+DB_NAME="${1:-sigm_tp}"
+
+if [[ $# -gt 1 || ! "$DB_NAME" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ || ${#DB_NAME} -gt 63 ]]; then
+    printf 'Utilização: bash %s [nome_bd]\n' "$0" >&2
+    exit 1
+fi
+
+for cmd in createdb psql; do
+    command -v "$cmd" >/dev/null || {
+        printf 'Comando não encontrado: %s\n' "$cmd" >&2
+        exit 1
+    }
+done
+
+for file in 00_extensoes.sql 01_tipos.sql; do
+    [[ -r "$SQL_DIR/$file" ]] || {
+        printf 'Ficheiro SQL não encontrado: %s\n' "$SQL_DIR/$file" >&2
+        exit 1
+    }
+done
+
+# Não elimina nem reutiliza uma base de dados existente.
+createdb --maintenance-db=postgres --template=template0 -- "$DB_NAME"
+
+if ! psql -X --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 \
+    --single-transaction \
+    --file="$SQL_DIR/00_extensoes.sql" \
+    --file="$SQL_DIR/01_tipos.sql"; then
+    printf 'Inicialização falhou. A base de dados %s foi conservada para diagnóstico.\n' "$DB_NAME" >&2
+    exit 1
+fi
+
+printf 'Base de dados %s inicializada com sucesso.\n' "$DB_NAME"
