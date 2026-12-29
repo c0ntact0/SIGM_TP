@@ -19,3 +19,4 @@ ALTER TABLE cinematica ADD COLUMN activo boolean NOT NULL DEFAULT true;
 ALTER TABLE cinematica_hist ADD COLUMN activo boolean NOT NULL DEFAULT true;
 \ir ../04_espaco.sql
 \ir ../07_percepcao.sql
+\ir ../08_comportamentos.sql
