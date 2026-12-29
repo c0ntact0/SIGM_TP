@@ -89,6 +89,7 @@ DECLARE
     factor double precision;
 BEGIN
     PERFORM validar_passo_temporal(tempo);
+    IF c.activo IS NOT TRUE THEN RETURN c; END IF;
     SELECT tm.* INTO STRICT t FROM objecto_movel o
         JOIN tipo_objecto_movel tm ON tm.id=o.id_tipo_objecto
         WHERE o.id=c.id_objecto;
