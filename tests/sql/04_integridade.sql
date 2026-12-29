@@ -36,7 +36,6 @@ BEGIN
     RAISE NOTICE 'Cinemática obrigatória e valores no limite: OK';
 
     INSERT INTO perseguir VALUES (o1,o2,1,1),(o3,o4,1,1);
-    INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0.01,ST_MakeEnvelope(-10,-10,10,10,0)) RETURNING id INTO s;
     FOR teste IN SELECT * FROM (VALUES
         ('velocidade linear', format('UPDATE cinematica SET velocidade=ROW(ROW(4,4)::t_vector,0)::t_velocidade WHERE id_objecto=%s',o1)),
         ('aceleração linear', format('UPDATE cinematica SET aceleracao=ROW(ROW(4,4)::t_vector,0)::t_aceleracao WHERE id_objecto=%s',o1)),
@@ -49,8 +48,7 @@ BEGIN
         ('reclassificação incompatível', format('UPDATE objecto_movel SET id_tipo_objecto=%s WHERE id=%s',t2,o1)),
         ('alvo torna-se perseguidor', format('INSERT INTO perseguir VALUES (%s,%s,1,1)',o2,o3)),
         ('perseguidor torna-se alvo', format('INSERT INTO perseguir VALUES (%s,%s,1,1)',o4,o1)),
-        ('papéis incompatíveis por atualização', format('UPDATE perseguir SET id_alvo=%s WHERE id_perseguidor=%s',o3,o1)),
-        ('figura alterada durante execução', format('UPDATE objecto_movel SET g_figura=ST_Scale(g_figura,2,2) WHERE id=%s',o1))
+        ('papéis incompatíveis por atualização', format('UPDATE perseguir SET id_alvo=%s WHERE id_perseguidor=%s',o3,o1))
     ) AS casos(nome,comando)
     LOOP
         erro := NULL;
@@ -93,6 +91,14 @@ BEGIN
         RAISE EXCEPTION 'Eliminação da cinemática: esperado 23514, obtido %',erro;
     END IF;
     RAISE NOTICE 'Eliminação da cinemática obrigatória: OK';
+
+    INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0.01,ST_MakeEnvelope(-10,-10,10,10,0)) RETURNING id INTO s;
+    BEGIN
+        UPDATE objecto_movel SET g_figura=ST_Scale(g_figura,2,2) WHERE id=o1;
+        RAISE EXCEPTION 'Alteração de figura durante execução aceite';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    RAISE NOTICE 'Figura alterada durante execução: OK';
 
     -- A figura pode ser editada fora de uma execução, se não houver outra aberta.
     UPDATE simulacao SET fim=clock_timestamp() WHERE id=s;
