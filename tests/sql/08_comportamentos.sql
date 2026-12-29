@@ -42,6 +42,27 @@ BEGIN
     IF a IS DISTINCT FROM ROW(ROW(2,0)::t_vector,0)::t_aceleracao THEN
         RAISE EXCEPTION 'Falha no comando de vaguear';
     END IF;
+    -- Regressão: erro de velocidade inferior à aceleração nominal
+    -- não deve reduzir prematuramente a magnitude do comando.
+    teste := c;
+    teste.velocidade := ROW(ROW(0.3,0)::t_vector,0)::t_velocidade;
+    a := aceleracao_vaguear(teste,t,0.5,0.1);
+    IF a IS DISTINCT FROM ROW(ROW(2,0)::t_vector,0)::t_aceleracao THEN
+        RAISE EXCEPTION 'Falha na aceleração nominal antes do cruzeiro: %',a;
+    END IF;
+    teste.velocidade := ROW(ROW(2.2,0)::t_vector,0)::t_velocidade;
+    a := aceleracao_vaguear(teste,t,0.5,0.1);
+    IF a IS NULL OR abs(((a).linear).x-1)>eps THEN
+        RAISE EXCEPTION 'Falha no comando do último passo: %',a;
+    END IF;
+    teste := novo_cinematica_mobilidade(teste,t,a,0.5,0.1);
+    IF teste IS NULL OR abs(((teste.velocidade).linear).x-2.25)>eps THEN
+        RAISE EXCEPTION 'Falha ao atingir o cruzeiro no último passo';
+    END IF;
+    a := aceleracao_vaguear(teste,t,0.5,0.1);
+    IF a IS NULL OR norma((a).linear)>eps THEN
+        RAISE EXCEPTION 'Falha no comando após atingir o cruzeiro: %',a;
+    END IF;
     -- Aceleração, travagem, estabilidade e ausência de ultrapassagem
     -- do cruzeiro, incluindo factores inferiores e superiores a 1.
     FOREACH f IN ARRAY ARRAY[0.5,1,2]::double precision[] LOOP
@@ -55,7 +76,7 @@ BEGIN
         END LOOP;
         IF abs(((teste.velocidade).linear).x-limite_velocidade_local(3,f))>eps
            OR norma((teste.aceleracao).linear)>eps THEN
-            RAISE EXCEPTION 'Falha na estabilização do cruzeiro: %',f;
+            RAISE EXCEPTION 'Falha na estabilização do cruzeiro: factor %, velocidade %, aceleração %',f,(teste.velocidade).linear,(teste.aceleracao).linear;
         END IF;
         teste := c;
         teste.velocidade := ROW(ROW(8,0)::t_vector,0.5)::t_velocidade;
