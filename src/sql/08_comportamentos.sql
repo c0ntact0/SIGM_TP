@@ -1,5 +1,5 @@
 -- Comportamentos: decisão e comando, sem modificar as relações.
-CREATE FUNCTION estado_comportamental(perseguidor boolean, alvo boolean,
+CREATE OR REPLACE FUNCTION estado_comportamental(perseguidor boolean, alvo boolean,
     presa_activa boolean, percepcionado boolean)
 RETURNS t_estado LANGUAGE sql IMMUTABLE STRICT AS $$
     SELECT CASE WHEN perseguidor AND percepcionado THEN 'perseguicao'::t_estado
@@ -7,23 +7,40 @@ RETURNS t_estado LANGUAGE sql IMMUTABLE STRICT AS $$
                 ELSE 'vaguear'::t_estado END;
 $$;
 
--- Amostras independentes em [0,1], permitindo testes determinísticos.
-CREATE FUNCTION aceleracao_vaguear(c cinematica, t tipo_objecto_movel,
-    u double precision, v double precision)
-RETURNS t_aceleracao LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+-- Comando determinístico: aproxima a velocidade vetorial de cruzeiro.
+-- O factor será aplicado uma única vez pela função de mobilidade.
+CREATE OR REPLACE FUNCTION aceleracao_vaguear(c cinematica, t tipo_objecto_movel,
+    factor double precision, tempo double precision)
+RETURNS t_aceleracao LANGUAGE plpgsql IMMUTABLE STRICT AS $
+DECLARE
+    cruzeiro double precision;
+    actual t_vector;
+    erro t_vector;
+    comando t_vector;
+    limite double precision;
 BEGIN
-    IF NOT (u BETWEEN 0 AND 1 AND v BETWEEN 0 AND 1) THEN
-        RAISE EXCEPTION 'Amostras devem pertencer a [0,1]' USING ERRCODE='22023';
+    PERFORM validar_passo_temporal(tempo);
+    cruzeiro := limite_velocidade_local(t.velocidade_vaguear,factor);
+    actual := limitar_vector((c.velocidade).linear,
+        limite_velocidade_local(t.velocidade_max,factor));
+    erro := ROW(cos(c.orientacao),sin(c.orientacao))::t_vector * cruzeiro - actual;
+    IF factor=0 OR t.aceleracao_vaguear=0 THEN
+        comando := ROW(0,0)::t_vector;
+    ELSE
+        -- Limitar também pelo erro restante, compensando o factor que
+        -- será aplicado a seguir, para não ultrapassar o alvo num passo.
+        limite := least(t.aceleracao_vaguear,(norma(erro)/tempo)/factor);
+        comando := limitar_vector(erro,limite);
     END IF;
-    RETURN ROW(ROW(cos(c.orientacao),sin(c.orientacao))::t_vector
-                   * (u*t.aceleracao_max),
-               (2*v-1)*t.aceleracao_angular_max)::t_aceleracao;
+    RETURN ROW(comando,
+        limitar_escalar(-(c.velocidade).angular/tempo,t.aceleracao_angular_max)
+    )::t_aceleracao;
 END;
-$$;
+$;
 
 -- Vetor dirigido para o destino; boost em unidades de aceleração.
 -- Coincidência: não existe direção definida.
-CREATE FUNCTION aceleracao_dirigida(c cinematica, t tipo_objecto_movel,
+CREATE OR REPLACE FUNCTION aceleracao_dirigida(c cinematica, t tipo_objecto_movel,
     direccao t_vector, boost double precision, tempo double precision)
 RETURNS t_aceleracao LANGUAGE plpgsql IMMUTABLE STRICT AS $$
 DECLARE
@@ -53,8 +70,8 @@ $$;
 
 -- Avalia o comportamento a partir dos estados atuais.
 -- Não altera a associação perseguir, nem grava o estado candidato.
-CREATE FUNCTION novo_cinematica_comportamento(c cinematica, tempo double precision)
-RETURNS cinematica LANGUAGE plpgsql VOLATILE STRICT AS $$
+CREATE OR REPLACE FUNCTION novo_cinematica_comportamento(c cinematica, tempo double precision)
+RETURNS cinematica LANGUAGE plpgsql STABLE STRICT AS $$
 DECLARE
     t tipo_objecto_movel;
     activa boolean;
@@ -65,6 +82,7 @@ DECLARE
     direccao t_vector;
     detectado boolean;
     papel_perseguidor boolean;
+    factor double precision;
 BEGIN
     PERFORM validar_passo_temporal(tempo);
     SELECT tm.* INTO STRICT t FROM objecto_movel o
@@ -81,6 +99,7 @@ BEGIN
         SELECT p.percepcionado INTO STRICT detectado FROM avaliar_percepcao(c,outro,t) p;
         candidato.estado := estado_comportamental(papel_perseguidor,NOT papel_perseguidor,activa,detectado);
     END IF;
+    factor := factor_mobilidade_local(c.g_posicao,t.id);
     CASE candidato.estado
         WHEN 'perseguicao' THEN
             direccao := vector_entre_pontos(c.g_posicao,outro.g_posicao);
@@ -89,9 +108,9 @@ BEGIN
             direccao := vector_entre_pontos(outro.g_posicao,c.g_posicao);
             comando := aceleracao_dirigida(c,t,direccao,rel.boost_fuga,tempo);
         ELSE
-            comando := aceleracao_vaguear(c,t,random(),random());
+            comando := aceleracao_vaguear(c,t,factor,tempo);
     END CASE;
     RETURN novo_cinematica_mobilidade(candidato,t,comando,
-        factor_mobilidade_local(c.g_posicao,t.id),tempo);
+        factor,tempo);
 END;
 $$;
