@@ -6,5 +6,6 @@ ALTER TABLE tipo_objecto_movel
     ADD CONSTRAINT ck_aceleracao_vaguear CHECK (aceleracao_vaguear >= 0 AND aceleracao_vaguear <= aceleracao_max),
     ADD CONSTRAINT ck_velocidade_vaguear CHECK (velocidade_vaguear >= 0 AND velocidade_vaguear <= velocidade_max);
 
--- A assinatura antiga coincide com a nova; substituir a função.
+-- Os nomes dos argumentos mudaram; remover a versão antiga antes de recriar.
+DROP FUNCTION aceleracao_vaguear(cinematica,tipo_objecto_movel,double precision,double precision);
 \ir ../08_comportamentos.sql
