@@ -17,7 +17,7 @@ for cmd in createdb psql; do
     }
 done
 
-for file in 00_extensoes.sql 01_tipos.sql 02_operadores.sql 03_modelo.sql 04_integridade.sql 05_cinematica.sql 05_limites.sql 06_mobilidade.sql; do
+for file in 00_extensoes.sql 01_tipos.sql 02_operadores.sql 03_modelo.sql 04_integridade.sql 05_cinematica.sql 05_limites.sql 06_mobilidade.sql 07_percepcao.sql; do
     [[ -r "$SQL_DIR/$file" ]] || {
         printf 'Ficheiro SQL não encontrado: %s\n' "$SQL_DIR/$file" >&2
         exit 1
@@ -36,7 +36,8 @@ if ! psql -X --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 \
     --file="$SQL_DIR/04_integridade.sql" \
     --file="$SQL_DIR/05_cinematica.sql" \
     --file="$SQL_DIR/05_limites.sql" \
-    --file="$SQL_DIR/06_mobilidade.sql"; then
+    --file="$SQL_DIR/06_mobilidade.sql" \
+    --file="$SQL_DIR/07_percepcao.sql"; then
     printf 'Inicialização falhou. A base de dados %s foi conservada para diagnóstico.\n' "$DB_NAME" >&2
     exit 1
 fi
