@@ -77,6 +77,18 @@ BEGIN
     END IF;
     RAISE NOTICE 'Captura após múltiplas reflexões: OK';
 
+    -- Raios diferentes: contacto a 3 unidades, não a 2.
+    p0.g_posicao := ST_MakePoint(-8,0); p1 := p0;
+    p1.g_posicao := ST_MakePoint(8,0);
+    a0.g_posicao := ST_MakePoint(0,0); a1 := a0;
+    SELECT * INTO r FROM captura_continua(p0,p1,a0,a1,espaco,2,1);
+    IF NOT FOUND OR abs(r.fraccao-0.3125)>eps
+       OR ST_Equals(r.posicao_perseguidor,ST_MakePoint(-3,0)) IS DISTINCT FROM true
+       OR ST_Equals(r.posicao_alvo,ST_MakePoint(0,0)) IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'Captura com raios diferentes incorrecta: %',r;
+    END IF;
+    RAISE NOTICE 'Raios diferentes e posições de primeiro contacto: OK';
+
     a0.activo := false;
     IF EXISTS (SELECT 1 FROM captura_continua(p0,p1,a0,a1,espaco,1,1)) THEN
         RAISE EXCEPTION 'Captura de inactivo';
