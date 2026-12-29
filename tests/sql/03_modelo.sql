@@ -42,8 +42,8 @@ BEGIN
         VALUES (nome_teste || '_3',figura,'#0000FF',tm) RETURNING id INTO o3;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
         VALUES (o1,pos,0,v,a),(o2,pos,0,v,a),(o3,pos,0,v,a);
-    INSERT INTO simulacao(passo_temporal) VALUES (0.01) RETURNING id INTO s1;
-    INSERT INTO simulacao(passo_temporal) VALUES (0.05) RETURNING id INTO s2;
+    INSERT INTO simulacao(passo_temporal,g_espaco,fim,inicio) VALUES (0.01,ST_MakeEnvelope(-10,-10,10,10,0),now(),now()) RETURNING id INTO s1;
+    INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0.05,ST_MakeEnvelope(-10,-10,10,10,0)) RETURNING id INTO s2;
     INSERT INTO cinematica_hist(id_objecto,id_simulacao,num_passo,instante,g_posicao,orientacao,velocidade,aceleracao,estado)
         VALUES (o1,s1,0,0,pos,0,v,a,'vaguear'),(o1,s1,1,0.01,pos,0,v,a,'vaguear'),
                (o2,s1,0,0,pos,0,v,a,'vaguear'),(o2,s1,1,0.01,pos,0,v,a,'vaguear'),
