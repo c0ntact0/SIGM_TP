@@ -16,7 +16,7 @@ BEGIN
     r := novo_cinematica(c,0.5);
     IF ST_X(r.g_posicao) IS DISTINCT FROM 6.5::double precision
        OR ST_Y(r.g_posicao) IS DISTINCT FROM 8::double precision
-       OR r.orientacao IS DISTINCT FROM 1::real
+       OR r.orientacao IS DISTINCT FROM 1::double precision
        OR r.velocidade IS DISTINCT FROM ROW(ROW(4,3)::t_vector,0.75)::t_velocidade
        OR r.aceleracao IS DISTINCT FROM c.aceleracao
        OR r.estado IS DISTINCT FROM c.estado
@@ -39,7 +39,7 @@ BEGIN
 
     IF abs(normalizar_orientacao(-0.5)-(2*pi()-0.5))>eps
        OR abs(normalizar_orientacao(4*pi()+0.5)-0.5)>eps
-       OR normalizar_orientacao(0) IS DISTINCT FROM 0::real
+       OR normalizar_orientacao(0) IS DISTINCT FROM 0::double precision
        OR normalizar_orientacao(2*pi()) >= 2*pi()
        OR normalizar_orientacao(-0.000000001) >= 2*pi() THEN
         RAISE EXCEPTION 'Falha na normalização angular';
