@@ -65,6 +65,7 @@ CREATE TABLE cinematica (
     velocidade t_velocidade NOT NULL,
     aceleracao t_aceleracao NOT NULL,
     estado t_estado NOT NULL DEFAULT 'vaguear',
+    activo boolean NOT NULL DEFAULT true,
     CONSTRAINT ck_cinematica_posicao CHECK (
         ST_SRID(g_posicao) = 0 AND NOT ST_IsEmpty(g_posicao)
         AND ST_IsValid(g_posicao)
@@ -90,6 +91,13 @@ CREATE TABLE simulacao (
     passo_temporal double precision NOT NULL CHECK (
         passo_temporal > 0 AND passo_temporal < 'Infinity'::double precision
     ),
+    g_espaco geometry(Polygon,0) NOT NULL,
+    CONSTRAINT ck_simulacao_espaco CHECK (
+        ST_SRID(g_espaco)=0 AND NOT ST_IsEmpty(g_espaco)
+        AND ST_IsValid(g_espaco)
+        AND ST_Area(g_espaco)>0 AND ST_Area(g_espaco)<'Infinity'::double precision
+        AND ST_Equals(g_espaco,ST_Envelope(g_espaco))
+    ),
     CHECK (fim IS NULL OR fim >= inicio)
 );
 
@@ -103,6 +111,7 @@ CREATE TABLE cinematica_hist (
     velocidade t_velocidade NOT NULL,
     aceleracao t_aceleracao NOT NULL,
     estado t_estado NOT NULL,
+    activo boolean NOT NULL DEFAULT true,
     PRIMARY KEY (id_objecto, id_simulacao, num_passo),
     CONSTRAINT ck_cinematica_hist_posicao CHECK (
         ST_SRID(g_posicao) = 0 AND NOT ST_IsEmpty(g_posicao)
