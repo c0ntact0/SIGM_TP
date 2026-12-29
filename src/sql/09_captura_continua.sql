@@ -81,13 +81,15 @@ BEGIN
             EXIT;
         END IF;
         IF decorrido>=1 THEN RETURN; END IF;
+        -- Limita a escala decimal dos eventos e posições para evitar crescimento
+        -- da precisão intermédia em passos com muitas reflexões.
         eventos := ARRAY[NULL,NULL,NULL,NULL]::numeric[];
         duracao := 1-decorrido;
         FOR i IN 1..4 LOOP
             IF vel[i]>0 THEN
-                eventos[i] := (superior[i]-pos[i])/vel[i];
+                eventos[i] := round((superior[i]-pos[i])/vel[i],40);
             ELSIF vel[i]<0 THEN
-                eventos[i] := (inferior[i]-pos[i])/vel[i];
+                eventos[i] := round((inferior[i]-pos[i])/vel[i],40);
             END IF;
             IF eventos[i] IS NOT NULL THEN
                 duracao := least(duracao,eventos[i]);
@@ -98,7 +100,7 @@ BEGIN
             IF eventos[i]=duracao THEN
                 fim_pos[i] := CASE WHEN vel[i]>0 THEN superior[i] ELSE inferior[i] END;
             ELSE
-                fim_pos[i] := greatest(inferior[i],least(superior[i],pos[i]+vel[i]*duracao));
+                fim_pos[i] := greatest(inferior[i],least(superior[i],round(pos[i]+vel[i]*duracao,40)));
             END IF;
         END LOOP;
         contacto := primeiro_contacto_linear(pos[1]-pos[3],pos[2]-pos[4],
