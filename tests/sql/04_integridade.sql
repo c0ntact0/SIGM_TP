@@ -36,7 +36,7 @@ BEGIN
     RAISE NOTICE 'Cinemática obrigatória e valores no limite: OK';
 
     INSERT INTO perseguir VALUES (o1,o2,1,1),(o3,o4,1,1);
-    INSERT INTO simulacao(passo_temporal) VALUES (0.01) RETURNING id INTO s;
+    INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0.01,ST_MakeEnvelope(-10,-10,10,10,0)) RETURNING id INTO s;
     FOR teste IN SELECT * FROM (VALUES
         ('velocidade linear', format('UPDATE cinematica SET velocidade=ROW(ROW(4,4)::t_vector,0)::t_velocidade WHERE id_objecto=%s',o1)),
         ('aceleração linear', format('UPDATE cinematica SET aceleracao=ROW(ROW(4,4)::t_vector,0)::t_aceleracao WHERE id_objecto=%s',o1)),
