@@ -24,14 +24,14 @@ BEGIN
     INSERT INTO tipo_objecto_movel(
         nome, velocidade_max, aceleracao_max, velocidade_angular_max,
         aceleracao_angular_max, distancia_visao, angulo_visao, distancia_proximidade
-    ) VALUES (nome_teste, 10, 5, 2, 1, 15, (2*pi())::real, 4)
+    ) VALUES (nome_teste, 10, 5, 2, 1, 15, (2*pi())::double precision, 4)
       RETURNING id INTO tm;
     INSERT INTO terreno(g_terreno, id_tipo_terreno)
         VALUES (ST_MakeEnvelope(-10,-10,10,10,0), tt);
     INSERT INTO mobilidade_terreno(id_tipo_terreno,id_tipo_objecto)
         VALUES (tt,tm);
     IF (SELECT factor_mobilidade FROM mobilidade_terreno
-        WHERE id_tipo_terreno=tt AND id_tipo_objecto=tm) IS DISTINCT FROM 1::real THEN
+        WHERE id_tipo_terreno=tt AND id_tipo_objecto=tm) IS DISTINCT FROM 1::double precision THEN
         RAISE EXCEPTION 'Fator por omissão incorreto';
     END IF;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
@@ -67,7 +67,7 @@ BEGIN
         ('cinemática duplicada', format('INSERT INTO cinematica SELECT * FROM cinematica WHERE id_objecto=%s',o1), '23505'),
         ('orientação inválida', format('UPDATE cinematica SET orientacao=7 WHERE id_objecto=%s',o1), '23514'),
         ('componente nula', format('UPDATE cinematica SET velocidade=ROW(ROW(NULL,0)::t_vector,0)::t_velocidade WHERE id_objecto=%s',o1), '23514'),
-        ('componente infinita', format('UPDATE cinematica SET aceleracao=ROW(ROW(0,0)::t_vector,%L::real)::t_aceleracao WHERE id_objecto=%s','Infinity',o1), '23514'),
+        ('componente infinita', format('UPDATE cinematica SET aceleracao=ROW(ROW(0,0)::t_vector,%L::double precision)::t_aceleracao WHERE id_objecto=%s','Infinity',o1), '23514'),
         ('instante negativo', format('UPDATE cinematica_hist SET instante=-1 WHERE id_objecto=%s AND num_passo=0',o1), '23514'),
         ('passo temporal nulo', format('UPDATE simulacao SET passo_temporal=0 WHERE id=%s',s1), '23514'),
         ('passo temporal infinito', format('UPDATE simulacao SET passo_temporal=%L WHERE id=%s','Infinity',s1), '23514'),
