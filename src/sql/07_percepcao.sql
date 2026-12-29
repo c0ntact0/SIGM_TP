@@ -1,7 +1,7 @@
 -- Perceção baseada nos centroides e na orientação (+X, anti-horário).
-CREATE INDEX idx_cinematica_posicao ON cinematica USING gist (g_posicao);
+CREATE INDEX IF NOT EXISTS idx_cinematica_posicao ON cinematica USING gist (g_posicao);
 
-CREATE FUNCTION desvio_angular(orientacao double precision, direccao double precision)
+CREATE OR REPLACE FUNCTION desvio_angular(orientacao double precision, direccao double precision)
 RETURNS double precision LANGUAGE sql IMMUTABLE STRICT AS $$
     SELECT abs(atan2(sin(direccao-orientacao),cos(direccao-orientacao)));
 $$;
@@ -9,7 +9,7 @@ $$;
 -- Avalia um par de estados sem consultar tabelas.
 -- Para posições coincidentes, a direção é indefinida (NULL) e a visão
 -- não exige teste angular. Os limites de distância são inclusivos.
-CREATE FUNCTION avaliar_percepcao(
+CREATE OR REPLACE FUNCTION avaliar_percepcao(
     observador cinematica, observado cinematica, tipo tipo_objecto_movel
 )
 RETURNS TABLE (
@@ -30,10 +30,12 @@ LANGUAGE sql IMMUTABLE STRICT AS $$
                END AS delta
     ), deteccao AS (
         SELECT d,delta,
-               observador.id_objecto<>observado.id_objecto
+               observador.activo IS TRUE AND observado.activo IS TRUE
+                   AND observador.id_objecto<>observado.id_objecto
                    AND d<=tipo.distancia_visao
                    AND (delta IS NULL OR delta<=tipo.angulo_visao/2+1e-12) AS v,
-               observador.id_objecto<>observado.id_objecto
+               observador.activo IS TRUE AND observado.activo IS TRUE
+                   AND observador.id_objecto<>observado.id_objecto
                    AND d<=tipo.distancia_proximidade AS p
         FROM medidas
     )
@@ -42,7 +44,7 @@ $$;
 
 -- Lista apenas objetos percecionados, com indicação do mecanismo.
 -- ST_DWithin permite pré-seleção espacial pelo índice GiST.
-CREATE FUNCTION objectos_percepcionados(id_observador integer)
+CREATE OR REPLACE FUNCTION objectos_percepcionados(id_observador integer)
 RETURNS TABLE (
     id_objecto integer,
     distancia double precision,
@@ -59,6 +61,6 @@ LANGUAGE sql STABLE STRICT AS $$
         AND ST_DWithin(a.g_posicao,b.g_posicao,
                        greatest(t.distancia_visao,t.distancia_proximidade))
     CROSS JOIN LATERAL avaliar_percepcao(a,b,t) p
-    WHERE a.id_objecto=id_observador AND p.percepcionado
+    WHERE a.id_objecto=id_observador AND a.activo AND b.activo AND p.percepcionado
     ORDER BY p.distancia,b.id_objecto;
 $$;
