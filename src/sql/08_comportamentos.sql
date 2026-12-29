@@ -11,7 +11,7 @@ $$;
 -- O factor será aplicado uma única vez pela função de mobilidade.
 CREATE OR REPLACE FUNCTION aceleracao_vaguear(c cinematica, t tipo_objecto_movel,
     factor double precision, tempo double precision)
-RETURNS t_aceleracao LANGUAGE plpgsql IMMUTABLE STRICT AS $
+RETURNS t_aceleracao LANGUAGE plpgsql IMMUTABLE STRICT AS $$
 DECLARE
     cruzeiro double precision;
     actual t_vector;
@@ -36,7 +36,7 @@ BEGIN
         limitar_escalar(-(c.velocidade).angular/tempo,t.aceleracao_angular_max)
     )::t_aceleracao;
 END;
-$;
+$$;
 
 -- Vetor dirigido para o destino; boost em unidades de aceleração.
 -- Coincidência: não existe direção definida.
