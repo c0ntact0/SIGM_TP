@@ -1,0 +1,26 @@
+"""Ponto de entrada: python src/python/main.py."""
+import sys
+import psycopg
+from database import connect, connection_info
+from menus import main_menu
+
+
+def main():
+    try:
+        with connect() as conn:
+            db, _, _, _ = connection_info(conn)
+            print(f"SIGM_TP | Base de dados: {db}")
+            main_menu(conn)
+    except (KeyboardInterrupt, EOFError):
+        print("\nAplicação terminada.")
+        return 0
+    except psycopg.Error as exc:
+        print(f"Erro PostgreSQL: {exc.diag.message_primary or str(exc)}",
+              file=sys.stderr)
+        return 1
+    print("Aplicação terminada.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,84 @@
+"""Testes unitários sem ligação real ao PostgreSQL."""
+import io
+import os
+from pathlib import Path
+import sys
+import unittest
+from contextlib import redirect_stdout, redirect_stderr
+from unittest.mock import MagicMock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "python"))
+
+import psycopg
+import config
+import database
+import menus
+import main
+
+
+class TestCLI(unittest.TestCase):
+    def test_default_database(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(config.connection_options()["dbname"], "sigm_tp")
+
+    def test_environment_database(self):
+        with patch.dict(os.environ, {"PGDATABASE": "sigm_tp_dp"}):
+            self.assertEqual(config.connection_options()["dbname"], "sigm_tp_dp")
+
+    def test_connect(self):
+        with patch("database.psycopg.connect") as connect:
+            with patch.dict(os.environ, {"PGDATABASE": "sigm_tp_dp"}):
+                self.assertIs(database.connect(), connect.return_value)
+            connect.assert_called_once_with(
+                dbname="sigm_tp_dp", connect_timeout=5,
+                application_name="SIGM_TP", autocommit=True)
+
+    def test_invalid_option(self):
+        with patch("builtins.input", side_effect=["x", " 0 "]), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(menus.choose("Teste", {"0": "Sair"}), "0")
+        self.assertIn("Opção inválida", out.getvalue())
+
+    def test_navigation(self):
+        conn = MagicMock()
+        with patch("builtins.input", side_effect=["1", "5", "1", "2", "0", "0"]), \
+             patch("menus.connection_info", return_value=("db", "aluno", "16", "3")) as info, \
+             patch("menus.relation_counts", return_value=[("simulacao", 4)]) as counts, \
+             redirect_stdout(io.StringIO()) as out:
+            menus.main_menu(conn)
+        info.assert_called_once_with(conn)
+        counts.assert_called_once_with(conn)
+        self.assertIn("funcionalidade por implementar", out.getvalue())
+        self.assertIn("Base de dados: db", out.getvalue())
+        self.assertIn("simulacao", out.getvalue())
+
+    def test_relation_counts(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        cur.fetchone.return_value = (2,)
+        self.assertEqual(list(database.relation_counts(conn)),
+                         [(name, 2) for name in database.RELATIONS])
+        self.assertEqual(cur.execute.call_count, len(database.RELATIONS))
+
+    def test_main_closes_connection(self):
+        with patch("main.connect") as connect, \
+             patch("main.connection_info", return_value=("db", "aluno", "16", "3")), \
+             patch("main.main_menu"), redirect_stdout(io.StringIO()):
+            self.assertEqual(main.main(), 0)
+        connect.return_value.__exit__.assert_called_once()
+
+    def test_interrupt_closes_connection(self):
+        with patch("main.connect") as connect, \
+             patch("main.connection_info", return_value=("db", "aluno", "16", "3")), \
+             patch("main.main_menu", side_effect=KeyboardInterrupt), redirect_stdout(io.StringIO()):
+            self.assertEqual(main.main(), 0)
+        connect.return_value.__exit__.assert_called_once()
+
+    def test_connection_failure(self):
+        with patch("main.connect", side_effect=psycopg.OperationalError("Ligação indisponível")), \
+             redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(main.main(), 1)
+        self.assertIn("Ligação indisponível", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

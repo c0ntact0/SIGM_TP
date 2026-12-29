@@ -1,0 +1,61 @@
+"""Menus de terminal, independentes da lógica da base de dados."""
+import psycopg
+from database import connection_info, relation_counts
+
+MAIN_OPTIONS = {
+    "1": "Configuração",
+    "2": "Cenários",
+    "3": "Simulação",
+    "4": "Histórico",
+    "5": "Informações da base de dados",
+    "0": "Sair",
+}
+
+INFO_OPTIONS = {
+    "1": "Consultar ligação",
+    "2": "Consultar número de registos",
+    "0": "Voltar",
+}
+
+
+def choose(title, options):
+    while True:
+        print(f"\n=== {title} ===")
+        for key, label in options.items():
+            print(f"{key}. {label}")
+        choice = input("Opção: ").strip()
+        if choice in options:
+            return choice
+        print("Opção inválida.")
+
+
+def database_menu(conn):
+    while True:
+        choice = choose("Informações da base de dados", INFO_OPTIONS)
+        if choice == "0":
+            return
+        try:
+            if choice == "1":
+                db, user, pg, gis = connection_info(conn)
+                print(f"Base de dados: {db}")
+                print(f"Utilizador PostgreSQL: {user}")
+                print(f"PostgreSQL: {pg}")
+                print(f"PostGIS: {gis}")
+            else:
+                for name, count in relation_counts(conn):
+                    print(f"{name:24} {count:>8}")
+        except psycopg.Error as exc:
+            print(f"Erro PostgreSQL: {exc.diag.message_primary or str(exc)}")
+            if conn.closed or conn.broken:
+                raise
+
+
+def main_menu(conn):
+    while True:
+        choice = choose("SIGM — Simulação de objetos móveis", MAIN_OPTIONS)
+        if choice == "0":
+            return
+        if choice == "5":
+            database_menu(conn)
+        else:
+            print(f"{MAIN_OPTIONS[choice]}: funcionalidade por implementar.")
