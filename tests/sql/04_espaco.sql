@@ -36,6 +36,13 @@ BEGIN
         RAISE EXCEPTION 'Espaço triangular aceite';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
+    INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,
+        velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade)
+    VALUES ('__espaco',10,5,2,1,10,1,2) RETURNING id INTO tm;
+    INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
+    VALUES ('__espaco',ST_GeomFromText('POLYGON((2 0,-1 1,-1 -1,2 0))',0),'#FF0000',tm) RETURNING id INTO o;
+    INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
+    VALUES (o,ST_MakePoint(0,0),0,v,a);
     INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0.1,e) RETURNING id INTO s;
     BEGIN
         INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0.1,e);
@@ -52,13 +59,6 @@ BEGIN
         RAISE EXCEPTION 'Alteração do espaço aceite';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
-    INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,
-        velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade)
-    VALUES ('__espaco',10,5,2,1,10,1,2) RETURNING id INTO tm;
-    INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
-    VALUES ('__espaco',ST_GeomFromText('POLYGON((2 0,-1 1,-1 -1,2 0))',0),'#FF0000',tm) RETURNING id INTO o;
-    INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
-    VALUES (o,ST_MakePoint(0,0),0,v,a);
     IF (SELECT activo FROM cinematica WHERE id_objecto=o) IS DISTINCT FROM true THEN
         RAISE EXCEPTION 'Estado activo por omissão incorrecto';
     END IF;
