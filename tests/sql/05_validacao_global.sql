@@ -16,7 +16,9 @@ SELECT id,ST_MakePoint(0,0),0,
     ROW(ROW(0,0)::t_vector,0)::t_aceleracao
 FROM objecto_movel WHERE id BETWEEN -3 AND -1;
 
-INSERT INTO simulacao(id,passo_temporal) VALUES (-1,0.01),(-2,0.05);
+INSERT INTO simulacao(id,passo_temporal,g_espaco,inicio,fim) VALUES
+    (-1,0.01,ST_MakeEnvelope(-10,-10,10,10,0),now(),now()),
+    (-2,0.05,ST_MakeEnvelope(-10,-10,10,10,0),now(),now());
 INSERT INTO cinematica_hist(id_objecto,id_simulacao,num_passo,instante,
     g_posicao,orientacao,velocidade,aceleracao,estado)
 SELECT c.id_objecto,s.id,n,n*s.passo_temporal,
