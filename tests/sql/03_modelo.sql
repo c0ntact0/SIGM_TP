@@ -43,7 +43,10 @@ BEGIN
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
         VALUES (o1,pos,0,v,a),(o2,pos,0,v,a),(o3,pos,0,v,a);
     INSERT INTO simulacao(passo_temporal,g_espaco,fim,inicio) VALUES (0.01,ST_MakeEnvelope(-10,-10,10,10,0),now(),now()) RETURNING id INTO s1;
-    INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0.05,ST_MakeEnvelope(-10,-10,10,10,0)) RETURNING id INTO s2;
+    -- Ambas as execuções estão encerradas para testar as restrições
+    -- declarativas sem a intervenção dos triggers de proteção do cenário.
+    INSERT INTO simulacao(passo_temporal,g_espaco,inicio,fim)
+        VALUES (0.05,ST_MakeEnvelope(-10,-10,10,10,0),now(),now()) RETURNING id INTO s2;
     INSERT INTO cinematica_hist(id_objecto,id_simulacao,num_passo,instante,g_posicao,orientacao,velocidade,aceleracao,estado)
         VALUES (o1,s1,0,0,pos,0,v,a,'vaguear'),(o1,s1,1,0.01,pos,0,v,a,'vaguear'),
                (o2,s1,0,0,pos,0,v,a,'vaguear'),(o2,s1,1,0.01,pos,0,v,a,'vaguear'),
@@ -74,8 +77,8 @@ BEGIN
         ('componente nula', format('UPDATE cinematica SET velocidade=ROW(ROW(NULL,0)::t_vector,0)::t_velocidade WHERE id_objecto=%s',o1), '23514'),
         ('componente infinita', format('UPDATE cinematica SET aceleracao=ROW(ROW(0,0)::t_vector,%L::double precision)::t_aceleracao WHERE id_objecto=%s','Infinity',o1), '23514'),
         ('instante negativo', format('UPDATE cinematica_hist SET instante=-1 WHERE id_objecto=%s AND num_passo=0',o1), '23514'),
-        ('passo temporal nulo', format('UPDATE simulacao SET passo_temporal=0 WHERE id=%s',s1), '23514'),
-        ('passo temporal infinito', format('UPDATE simulacao SET passo_temporal=%L WHERE id=%s','Infinity',s1), '23514'),
+        ('passo temporal zero', 'INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (0,ST_MakeEnvelope(-10,-10,10,10,0))', '23514'),
+        ('passo temporal infinito', format('INSERT INTO simulacao(passo_temporal,g_espaco) VALUES (%L,ST_MakeEnvelope(-10,-10,10,10,0))','Infinity'), '23514'),
         ('fim anterior ao início', format('UPDATE simulacao SET fim=inicio-interval ''1 second'' WHERE id=%s',s1), '23514'),
         ('simulação obrigatória', format('UPDATE cinematica_hist SET id_simulacao=NULL WHERE id_objecto=%s AND num_passo=0',o1), '23502'),
         ('passo negativo', format('UPDATE cinematica_hist SET num_passo=-1 WHERE id_objecto=%s AND num_passo=0',o1), '23514'),
