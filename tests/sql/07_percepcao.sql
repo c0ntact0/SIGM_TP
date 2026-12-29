@@ -13,6 +13,8 @@ DECLARE
     v t_velocidade := ROW(ROW(0,0)::t_vector,0)::t_velocidade;
     ac t_aceleracao := ROW(ROW(0,0)::t_vector,0)::t_aceleracao;
 BEGIN
+    a.activo := true;
+    b.activo := true;
     a.id_objecto := 1;
     a.g_posicao := ST_MakePoint(0,0);
     a.orientacao := 0;
@@ -84,6 +86,11 @@ BEGIN
        OR EXISTS (SELECT 1 FROM objectos_percepcionados(bid) p WHERE p.id_objecto=oid)
        OR EXISTS (SELECT 1 FROM objectos_percepcionados(oid) p WHERE p.id_objecto=oid) THEN
         RAISE EXCEPTION 'Falha na consulta de objetos ou assimetria';
+    END IF;
+    UPDATE cinematica SET activo=false WHERE id_objecto=bid;
+    IF EXISTS (SELECT 1 FROM objectos_percepcionados(oid) p WHERE p.id_objecto=bid)
+       OR EXISTS (SELECT 1 FROM objectos_percepcionados(bid)) THEN
+        RAISE EXCEPTION 'Objeto inactivo participa na perceção';
     END IF;
     SET CONSTRAINTS ct_objecto_cinematica,ct_cinematica_objecto IMMEDIATE;
     RAISE NOTICE 'Consulta espacial e assimetria da perceção: OK';
