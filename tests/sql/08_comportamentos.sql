@@ -6,6 +6,9 @@ DECLARE
     b cinematica;
     teste cinematica;
     f double precision;
+    dt double precision;
+    angulo double precision;
+    anterior cinematica;
     i integer;
     r cinematica;
     a t_aceleracao;
@@ -99,19 +102,51 @@ BEGIN
     END IF;
     RAISE NOTICE 'Vaguear determinístico, cruzeiro e travagem: OK';
     a := aceleracao_dirigida(c,t,ROW(3,4)::t_vector,4,0.1);
-    IF abs(((a).linear).x-2.4)>eps OR abs(((a).linear).y-3.2)>eps
-       OR (a).angular IS DISTINCT FROM 1::double precision THEN
-        RAISE EXCEPTION 'Falha na aceleração dirigida';
-    END IF;
-    a := aceleracao_dirigida(c,t,ROW(0,-1)::t_vector,4,0.1);
-    IF (a).angular IS DISTINCT FROM -1::double precision THEN
-        RAISE EXCEPTION 'Falha no sentido angular';
+    IF a IS NULL OR abs(((a).linear).x-2.4)>eps OR abs(((a).linear).y-3.2)>eps
+       OR (a).angular IS DISTINCT FROM 0::double precision THEN
+        RAISE EXCEPTION 'Falha na aceleração linear dirigida';
     END IF;
     a := aceleracao_dirigida(c,t,ROW(0,0)::t_vector,4,0.1);
     IF a IS DISTINCT FROM ac THEN RAISE EXCEPTION 'Falha na coincidência'; END IF;
     a := aceleracao_dirigida(c,t,ROW(1,0)::t_vector,0,0.1);
     IF a IS DISTINCT FROM ac THEN RAISE EXCEPTION 'Falha no boost zero'; END IF;
-    RAISE NOTICE 'Comandos lineares, angulares e casos limite: OK';
+
+    -- Direção de movimento constante: convergência nos dois sentidos,
+    -- com passos diferentes, preservando a integração explícita.
+    FOREACH dt IN ARRAY ARRAY[0.1,0.5,1.0]::double precision[] LOOP
+        FOREACH angulo IN ARRAY ARRAY[pi()/2,3*pi()/2,pi()] LOOP
+            teste := c;
+            teste.orientacao := angulo;
+            teste.velocidade := ROW(ROW(3,0)::t_vector,0)::t_velocidade;
+            FOR i IN 1..200 LOOP
+                anterior := teste;
+                teste := orientar_cinematica(
+                    novo_cinematica_mobilidade(teste,t,ac,1,dt),t,dt);
+                IF teste IS NULL OR abs((teste.velocidade).angular)>t.velocidade_angular_max+eps
+                   OR abs((teste.aceleracao).angular)>t.aceleracao_angular_max+eps
+                   OR desvio_angular(teste.orientacao,
+                       novo_orientacao(anterior.orientacao,anterior.velocidade,dt))>eps
+                   OR abs((teste.velocidade).angular-(anterior.velocidade).angular
+                       -(teste.aceleracao).angular*dt)>eps
+                   OR (teste.velocidade).linear IS DISTINCT FROM ROW(3,0)::t_vector THEN
+                    RAISE EXCEPTION 'Falha nos limites ou integração angular: dt %, passo %',dt,i;
+                END IF;
+            END LOOP;
+            IF desvio_angular(teste.orientacao,0)>1e-6
+               OR abs((teste.velocidade).angular)>1e-6 THEN
+                RAISE EXCEPTION 'Falha na convergência angular: dt %, orientação inicial %',dt,angulo;
+            END IF;
+        END LOOP;
+    END LOOP;
+    -- Imobilização linear: travar omega, sem inventar uma direção.
+    teste := c;
+    teste.velocidade := ROW(ROW(0,0)::t_vector,0.5)::t_velocidade;
+    teste := orientar_cinematica(novo_cinematica_mobilidade(teste,t,ac,0,0.1),t,0.1);
+    IF abs((teste.velocidade).angular-0.4)>eps
+       OR abs((teste.aceleracao).angular+1)>eps THEN
+        RAISE EXCEPTION 'Falha na travagem angular sem movimento';
+    END IF;
+    RAISE NOTICE 'Comando linear, convergência angular discreta e limites: OK';
 
     r := novo_cinematica_comportamento(c,0.1);
     IF r.estado IS DISTINCT FROM 'vaguear'::t_estado THEN RAISE EXCEPTION 'Falha sem associação'; END IF;
@@ -122,6 +157,16 @@ BEGIN
        OR abs(((r.aceleracao).linear).x-4)>eps
        OR abs(((r.velocidade).linear).x-0.4)>eps THEN
         RAISE EXCEPTION 'Falha na perseguição';
+    END IF;
+    -- Aceleração para +X, mas velocidade efetiva predominantemente +Y.
+    teste := c;
+    teste.velocidade := ROW(ROW(0,3)::t_vector,0)::t_velocidade;
+    r := novo_cinematica_comportamento(teste,0.1);
+    IF r.estado IS DISTINCT FROM 'perseguicao'::t_estado
+       OR abs(((r.velocidade).linear).x-0.4)>eps
+       OR abs(((r.velocidade).linear).y-3)>eps
+       OR abs((r.aceleracao).angular-1)>eps THEN
+        RAISE EXCEPTION 'Orientação não segue a velocidade efetiva';
     END IF;
     r := novo_cinematica_comportamento(b,0.1);
     IF r.estado IS DISTINCT FROM 'vaguear'::t_estado THEN RAISE EXCEPTION 'Falha na presa passiva'; END IF;
