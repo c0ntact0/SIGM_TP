@@ -42,33 +42,59 @@ BEGIN
 END;
 $$;
 
--- Vetor dirigido para o destino; boost em unidades de aceleração.
--- Coincidência: não existe direção definida.
+-- Comando linear dirigido para o destino; boost em unidades de aceleração.
+-- A orientação é controlada separadamente, após a mobilidade.
 CREATE OR REPLACE FUNCTION aceleracao_dirigida(c cinematica, t tipo_objecto_movel,
     direccao t_vector, boost double precision, tempo double precision)
 RETURNS t_aceleracao LANGUAGE plpgsql IMMUTABLE STRICT AS $$
 DECLARE
     unitario t_vector;
-    delta double precision;
-    omega double precision;
-    alpha double precision;
 BEGIN
     PERFORM validar_passo_temporal(tempo);
     IF NOT (boost>=0 AND boost<'Infinity'::double precision) THEN
         RAISE EXCEPTION 'Boost deve ser finito e não negativo' USING ERRCODE='22023';
     END IF;
     unitario := normalizar(direccao);
-    IF unitario IS NULL THEN
-        unitario := ROW(0,0)::t_vector;
-        omega := 0;
-    ELSE
-        delta := atan2((direccao).y,(direccao).x)-c.orientacao;
+    IF unitario IS NULL THEN unitario := ROW(0,0)::t_vector; END IF;
+    RETURN ROW(unitario*boost,0)::t_aceleracao;
+END;
+$$;
+
+-- O candidato já contém a orientação integrada por Euler explícito e
+-- a velocidade linear efetiva (mobilidade e saturação incluídas).
+-- O comando angular inicial foi zero, pelo que omega ainda é a
+-- velocidade angular inicial limitada.
+CREATE OR REPLACE FUNCTION orientar_cinematica(c cinematica, t tipo_objecto_movel,
+    tempo double precision)
+RETURNS cinematica LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+DECLARE
+    r cinematica := c;
+    v t_vector := (c.velocidade).linear;
+    omega double precision := (c.velocidade).angular;
+    amax double precision := t.aceleracao_angular_max;
+    delta double precision;
+    d double precision;
+    desejada double precision := 0;
+    alpha double precision;
+BEGIN
+    PERFORM validar_passo_temporal(tempo);
+    IF amax=0 THEN RETURN r; END IF;
+    IF norma(v)>1e-6 THEN
+        delta := atan2((v).y,(v).x)-c.orientacao;
         delta := atan2(sin(delta),cos(delta));
-        omega := limitar_escalar(delta/tempo,t.velocidade_angular_max);
+        d := abs(delta);
+        -- Margem conservadora para Euler explícito:
+        -- omega^2/(2*amax) + abs(omega)*tempo <= d.
+        -- Forma racionalizada da raiz positiva.
+        desejada := sign(delta)*least(t.velocidade_angular_max,
+            d/tempo, 2*d/(sqrt(tempo*tempo+2*d/amax)+tempo));
     END IF;
-    alpha := limitar_escalar((omega-(c.velocidade).angular)/tempo,
-                             t.aceleracao_angular_max);
-    RETURN ROW(unitario*boost,alpha)::t_aceleracao;
+    -- Sem movimento linear significativo, travar a rotação.
+    alpha := limitar_escalar((desejada-omega)/tempo,amax);
+    r.aceleracao := ROW((c.aceleracao).linear,alpha)::t_aceleracao;
+    r.velocidade := ROW(v,limitar_escalar(omega+alpha*tempo,
+        t.velocidade_angular_max))::t_velocidade;
+    RETURN r;
 END;
 $$;
 
@@ -115,7 +141,10 @@ BEGIN
         ELSE
             comando := aceleracao_vaguear(c,t,factor,tempo);
     END CASE;
-    RETURN novo_cinematica_mobilidade(candidato,t,comando,
-        factor,tempo);
+    candidato := novo_cinematica_mobilidade(candidato,t,comando,factor,tempo);
+    IF candidato.estado IN ('perseguicao','fuga') THEN
+        candidato := orientar_cinematica(candidato,t,tempo);
+    END IF;
+    RETURN candidato;
 END;
 $$;
