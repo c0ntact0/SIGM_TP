@@ -17,7 +17,11 @@ CREATE TABLE tipo_objecto_movel (
     aceleracao_angular_max double precision NOT NULL CHECK (aceleracao_angular_max >= 0 AND aceleracao_angular_max < 'Infinity'::double precision),
     distancia_visao double precision NOT NULL CHECK (distancia_visao >= 0 AND distancia_visao < 'Infinity'::double precision),
     angulo_visao double precision NOT NULL CHECK (angulo_visao >= 0 AND angulo_visao <= (2 * pi())::double precision),
-    distancia_proximidade double precision NOT NULL CHECK (distancia_proximidade >= 0 AND distancia_proximidade < 'Infinity'::double precision)
+    distancia_proximidade double precision NOT NULL CHECK (distancia_proximidade >= 0 AND distancia_proximidade < 'Infinity'::double precision),
+    aceleracao_vaguear double precision NOT NULL DEFAULT 0,
+    velocidade_vaguear double precision NOT NULL DEFAULT 0,
+    CONSTRAINT ck_aceleracao_vaguear CHECK (aceleracao_vaguear >= 0 AND aceleracao_vaguear <= aceleracao_max),
+    CONSTRAINT ck_velocidade_vaguear CHECK (velocidade_vaguear >= 0 AND velocidade_vaguear <= velocidade_max)
 );
 
 CREATE TABLE terreno (
