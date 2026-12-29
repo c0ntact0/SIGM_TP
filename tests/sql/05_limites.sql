@@ -10,39 +10,39 @@ DECLARE
     i integer;
     j integer;
 BEGIN
-    IF limitar_vector(ROW(6,8)::t_vector,5::real) IS DISTINCT FROM ROW(3,4)::t_vector
-       OR limitar_vector(ROW(-6,-8)::t_vector,5::real) IS DISTINCT FROM ROW(-3,-4)::t_vector
-       OR limitar_vector(ROW(3,4)::t_vector,10::real) IS DISTINCT FROM ROW(3,4)::t_vector
-       OR limitar_vector(ROW(3,4)::t_vector,0::real) IS DISTINCT FROM ROW(0,0)::t_vector
-       OR limitar_vector(ROW(0,0)::t_vector,0::real) IS DISTINCT FROM ROW(0,0)::t_vector THEN
+    IF limitar_vector(ROW(6,8)::t_vector,5::double precision) IS DISTINCT FROM ROW(3,4)::t_vector
+       OR limitar_vector(ROW(-6,-8)::t_vector,5::double precision) IS DISTINCT FROM ROW(-3,-4)::t_vector
+       OR limitar_vector(ROW(3,4)::t_vector,10::double precision) IS DISTINCT FROM ROW(3,4)::t_vector
+       OR limitar_vector(ROW(3,4)::t_vector,0::double precision) IS DISTINCT FROM ROW(0,0)::t_vector
+       OR limitar_vector(ROW(0,0)::t_vector,0::double precision) IS DISTINCT FROM ROW(0,0)::t_vector THEN
         RAISE EXCEPTION 'Falha na saturação linear';
     END IF;
     RAISE NOTICE 'Saturação linear: OK';
 
-    vec := limitar_vector(ROW(3,4)::t_vector,1::real);
+    vec := limitar_vector(ROW(3,4)::t_vector,1::double precision);
     IF sqrt(power((vec).x::double precision,2)+power((vec).y::double precision,2)) > 1
        OR abs((vec).x-0.6)>eps OR abs((vec).y-0.8)>eps THEN
         RAISE EXCEPTION 'Falha na correção de arredondamento';
     END IF;
     FOR i IN -20..20 LOOP
         FOR j IN -20..20 LOOP
-            vec := limitar_vector(ROW(i,j)::t_vector,1::real);
+            vec := limitar_vector(ROW(i,j)::t_vector,1::double precision);
             IF sqrt(power((vec).x::double precision,2)+power((vec).y::double precision,2)) > 1 THEN
                 RAISE EXCEPTION 'Limite excedido para (%,%)',i,j;
             END IF;
         END LOOP;
     END LOOP;
-    vec := limitar_vector(1e40::double precision,1e40::double precision,1::real);
+    vec := limitar_vector(1e40::double precision,1e40::double precision,1::double precision);
     IF sqrt(power((vec).x::double precision,2)+power((vec).y::double precision,2)) > 1
        OR abs((vec).x-0.70710678)>eps OR abs((vec).y-0.70710678)>eps THEN
-        RAISE EXCEPTION 'Falha na saturação antes do cast';
+        RAISE EXCEPTION 'Falha na saturação de componentes grandes';
     END IF;
     RAISE NOTICE 'Precisão numérica (1681 vetores e casos adicionais): OK';
 
-    IF limitar_escalar(-3,2::real) IS DISTINCT FROM -2::real
-       OR limitar_escalar(3,2::real) IS DISTINCT FROM 2::real
-       OR limitar_escalar(-1,2::real) IS DISTINCT FROM -1::real
-       OR limitar_escalar(3,0::real) IS DISTINCT FROM 0::real THEN
+    IF limitar_escalar(-3,2::double precision) IS DISTINCT FROM -2::double precision
+       OR limitar_escalar(3,2::double precision) IS DISTINCT FROM 2::double precision
+       OR limitar_escalar(-1,2::double precision) IS DISTINCT FROM -1::double precision
+       OR limitar_escalar(3,0::double precision) IS DISTINCT FROM 0::double precision THEN
         RAISE EXCEPTION 'Falha na saturação angular';
     END IF;
     RAISE NOTICE 'Saturação angular: OK';
@@ -63,13 +63,13 @@ BEGIN
     r := novo_cinematica_limitada(c,t,1);
     IF ST_X(r.g_posicao) IS DISTINCT FROM 3::double precision
        OR ST_Y(r.g_posicao) IS DISTINCT FROM 4::double precision
-       OR r.orientacao IS DISTINCT FROM 1::real
+       OR r.orientacao IS DISTINCT FROM 1::double precision
        OR abs(((r.aceleracao).linear).x-1.2)>eps
        OR abs(((r.aceleracao).linear).y-1.6)>eps
-       OR (r.aceleracao).angular IS DISTINCT FROM 1::real
+       OR (r.aceleracao).angular IS DISTINCT FROM 1::double precision
        OR abs(((r.velocidade).linear).x-3)>eps
        OR abs(((r.velocidade).linear).y-4)>eps
-       OR (r.velocidade).angular IS DISTINCT FROM 2::real
+       OR (r.velocidade).angular IS DISTINCT FROM 2::double precision
        OR r.estado IS DISTINCT FROM c.estado OR r.id_objecto IS DISTINCT FROM oid THEN
         RAISE EXCEPTION 'Falha na integração limitada';
     END IF;
@@ -81,12 +81,12 @@ BEGIN
     RAISE NOTICE 'Compatibilidade com triggers de integridade: OK';
 
     BEGIN
-        PERFORM limitar_escalar(1,-1::real);
+        PERFORM limitar_escalar(1,-1::double precision);
         RAISE EXCEPTION 'Limite negativo não rejeitado';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
     BEGIN
-        PERFORM limitar_vector('NaN'::double precision,1,1::real);
+        PERFORM limitar_vector('NaN'::double precision,1,1::double precision);
         RAISE EXCEPTION 'Componente NaN não rejeitada';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
