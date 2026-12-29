@@ -16,7 +16,7 @@ done
 # criar_bd.sh recusa bases existentes. Nunca elimina ou reutiliza uma BD.
 bash "$ROOT/src/bash/criar_bd.sh" "$DB_NAME"
 
-for file in 01_tipos.sql 02_operadores.sql 03_modelo.sql 04_integridade.sql 04_espaco.sql 04_configuracao.sql 05_cinematica.sql 05_limites.sql 06_mobilidade.sql 07_percepcao.sql 08_comportamentos.sql 09_fronteiras.sql 09_captura_continua.sql 10_simulacao.sql 05_validacao_global.sql; do
+for file in 01_tipos.sql 02_operadores.sql 03_modelo.sql 04_integridade.sql 04_espaco.sql 04_configuracao.sql 05_cinematica.sql 05_limites.sql 06_mobilidade.sql 07_percepcao.sql 08_comportamentos.sql 09_fronteiras.sql 09_captura_continua.sql 10_simulacao.sql 10_evolucao.sql 05_validacao_global.sql; do
     printf '\n=== %s ===\n' "$file"
     psql -X -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$ROOT/tests/sql/$file"
 done
