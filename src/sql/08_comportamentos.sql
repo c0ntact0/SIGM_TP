@@ -18,19 +18,23 @@ DECLARE
     erro t_vector;
     comando t_vector;
     limite double precision;
+    n double precision;
 BEGIN
     PERFORM validar_passo_temporal(tempo);
     cruzeiro := limite_velocidade_local(t.velocidade_vaguear,factor);
     actual := limitar_vector((c.velocidade).linear,
         limite_velocidade_local(t.velocidade_max,factor));
     erro := ROW(cos(c.orientacao),sin(c.orientacao))::t_vector * cruzeiro - actual;
-    IF factor=0 OR t.aceleracao_vaguear=0 THEN
+    n := norma(erro);
+    IF factor=0 OR t.aceleracao_vaguear=0 OR n=0 THEN
         comando := ROW(0,0)::t_vector;
     ELSE
         -- Limitar também pelo erro restante, compensando o factor que
         -- será aplicado a seguir, para não ultrapassar o alvo num passo.
-        limite := least(t.aceleracao_vaguear,(norma(erro)/tempo)/factor);
-        comando := limitar_vector(erro,limite);
+        limite := least(t.aceleracao_vaguear,(n/tempo)/factor);
+        -- O erro tem unidades de velocidade: normalizar antes de
+        -- atribuir a magnitude de aceleração pretendida.
+        comando := limitar_vector((erro / n) * limite,limite);
     END IF;
     RETURN ROW(comando,
         limitar_escalar(-(c.velocidade).angular/tempo,t.aceleracao_angular_max)
