@@ -9,18 +9,18 @@ BEGIN
 END;
 $$;
 
--- Normalização no intervalo [0, 2*pi), incluindo o arredondamento para real.
+-- Normalização no intervalo [0, 2*pi).
 CREATE FUNCTION normalizar_orientacao(angulo double precision)
-RETURNS real LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+RETURNS double precision LANGUAGE plpgsql IMMUTABLE STRICT AS $$
 DECLARE
-    r real;
+    r double precision;
 BEGIN
     IF NOT (angulo > '-Infinity'::double precision AND angulo < 'Infinity'::double precision) THEN
         RAISE EXCEPTION 'Orientação não finita' USING ERRCODE = '22023';
     END IF;
-    r := mod(angulo::numeric, (2*pi())::numeric)::real;
+    r := mod(angulo::numeric, (2*pi())::numeric)::double precision;
     IF r < 0 THEN
-        r := (r::double precision + 2*pi())::real;
+        r := (r::double precision + 2*pi())::double precision;
     END IF;
     IF r >= 2*pi() THEN
         r := 0;
@@ -44,8 +44,8 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION novo_orientacao(orientacao real, velocidade t_velocidade, tempo double precision)
-RETURNS real LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+CREATE FUNCTION novo_orientacao(orientacao double precision, velocidade t_velocidade, tempo double precision)
+RETURNS double precision LANGUAGE plpgsql IMMUTABLE STRICT AS $$
 BEGIN
     PERFORM validar_passo_temporal(tempo);
     RETURN normalizar_orientacao(orientacao::double precision
@@ -59,11 +59,11 @@ DECLARE
     linear_nova t_vector;
 BEGIN
     PERFORM validar_passo_temporal(tempo);
-    -- Operadores definidos em 02_operadores.sql: escalar real.
-    linear_nova := (velocidade).linear + (aceleracao).linear * tempo::real;
+    -- Operadores definidos em 02_operadores.sql: escalar double precision.
+    linear_nova := (velocidade).linear + (aceleracao).linear * tempo;
     RETURN ROW(linear_nova,
         ((velocidade).angular::double precision
-         + (aceleracao).angular::double precision * tempo)::real)::t_velocidade;
+         + (aceleracao).angular::double precision * tempo)::double precision)::t_velocidade;
 END;
 $$;
 
