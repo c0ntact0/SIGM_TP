@@ -55,6 +55,11 @@ BEGIN
     FOR teste IN SELECT * FROM (VALUES
         ('nome de tipo repetido', format('INSERT INTO tipo_terreno(nome,prioridade) VALUES (%L,0)',nome_teste), '23505'),
         ('prioridade negativa', format('UPDATE tipo_terreno SET prioridade=-1 WHERE id=%s',tt), '23514'),
+        ('aceleração de vaguear negativa', format('UPDATE tipo_objecto_movel SET aceleracao_vaguear=-1 WHERE id=%s',tm), '23514'),
+        ('aceleração de vaguear excessiva', format('UPDATE tipo_objecto_movel SET aceleracao_vaguear=6 WHERE id=%s',tm), '23514'),
+        ('velocidade de vaguear negativa', format('UPDATE tipo_objecto_movel SET velocidade_vaguear=-1 WHERE id=%s',tm), '23514'),
+        ('velocidade de vaguear excessiva', format('UPDATE tipo_objecto_movel SET velocidade_vaguear=11 WHERE id=%s',tm), '23514'),
+        ('velocidade de vaguear não finita', format('UPDATE tipo_objecto_movel SET velocidade_vaguear=%L WHERE id=%s','NaN',tm), '23514'),
         ('limite negativo', format('UPDATE tipo_objecto_movel SET velocidade_max=-1 WHERE id=%s',tm), '23514'),
         ('limite não finito', format('UPDATE tipo_objecto_movel SET aceleracao_max=%L WHERE id=%s','NaN',tm), '23514'),
         ('fator negativo', format('UPDATE mobilidade_terreno SET factor_mobilidade=-1 WHERE id_tipo_terreno=%s AND id_tipo_objecto=%s',tt,tm), '23514'),
