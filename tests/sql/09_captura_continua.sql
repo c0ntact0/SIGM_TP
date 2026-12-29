@@ -28,12 +28,12 @@ BEGIN
         ('contacto na fronteira',0,0,18,0,9,2,9,2,0.5),
         ('reflexão da presa',4,0,4,0,9,0,15,0,0.5),
         ('reflexões simultâneas no canto',9,9,15,15,5,5,5,5,(4-sqrt(2::double precision))/6)
-    ) AS q(nome,px,py,qx,qy,ax,ay,bx,by,esperado) LOOP
+    ) AS q(nome,px,py,qx,qy,ax,ay,alvo_x1,alvo_y1,esperado) LOOP
         p0.g_posicao := ST_MakePoint(caso.px,caso.py);
         a0.g_posicao := ST_MakePoint(caso.ax,caso.ay);
         p1 := p0; a1 := a0;
         p1.g_posicao := ST_MakePoint(caso.qx,caso.qy);
-        a1.g_posicao := ST_MakePoint(caso.bx,caso.by);
+        a1.g_posicao := ST_MakePoint(caso.alvo_x1,caso.alvo_y1);
         SELECT * INTO r FROM captura_continua(p0,p1,a0,a1,espaco,1,1);
         IF caso.esperado IS NULL THEN
             IF FOUND THEN RAISE EXCEPTION 'Falsa captura: %, %',caso.nome,r; END IF;
