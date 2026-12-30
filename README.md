@@ -54,7 +54,7 @@ O ambiente predefinido já inclui Gato → Rato (passivo), Raposa → Coelho (at
 
 ### QGIS
 
-Abrir qgis/SIGM_TP.qgz e ajustar a ligação das quatro camadas à base sigm_tp e às credenciais do PostgreSQL local. Usar espaço cartesiano sem CRS terrestre (SRID 0). Ordem superior para inferior: objetos, trajetórias, espaço, terrenos. Aplicar os estilos QML fornecidos; cor dos objetos e trajetórias pelo atributo cor, terrenos pelo tipo, desenho dos terrenos por prioridade crescente e ID decrescente. Atualização sugerida: 0.5 s para objetos/trajetórias e 1 s para espaço/terrenos, com recarregamento de dados.
+No repositório de desenvolvimento, pode abrir-se qgis/SIGM_TP.qgz e ajustar a ligação à base sigm_tp. O ZIP académico não inclui esse projeto: criar um projeto vazio e adicionar as vistas public.v_objectos_moveis, public.v_trajectorias, public.v_espaco e public.v_terrenos (coluna geo, identificador id), seguindo as instruções do relatório. Usar espaço cartesiano sem CRS terrestre (SRID 0). Ordem superior para inferior: objetos, trajetórias, espaço, terrenos. Aplicar os estilos QML fornecidos; cor dos objetos e trajetórias pelo atributo cor, terrenos pelo tipo, desenho dos terrenos por prioridade crescente e ID decrescente. Atualização sugerida: 0.5 s para objetos/trajetórias e 1 s para espaço/terrenos, com recarregamento de dados.
 
 As vistas apresentam a última execução e os terrenos atuais; não constituem reprodução histórica completa. Os segmentos de trajetória ligam amostras e podem não reproduzir todas as reflexões intermédias.
 
@@ -180,7 +180,7 @@ Depois de atualizar e rever relatorio/relatorio.pdf, executar:
 bash entrega.sh
 ```
 
-O script cria SIGM_14_ft.zip na raiz, com código, dados iniciais, cenários, QGIS, relatório, prompts e página de estudo. Não inclui README.md, entrega.sh, tests/, validar_bd.sh, .venv, .git, caches ou ficheiros ZIP anteriores. O PDF deve ser regenerado antes da entrega se o Markdown tiver sido alterado; a verificação de datas é apenas uma proteção auxiliar. O arquivo é verificado antes de substituir uma entrega anterior. Os testes permanecem no repositório, para a discussão.
+O script cria SIGM_14_ft.zip na raiz, com código, dados iniciais, cenários, estilos QML, relatório, prompts e página de estudo. Não inclui README.md, entrega.sh, qgis/SIGM_TP.qgz, tests/, validar_bd.sh, .venv, .git, caches ou ficheiros ZIP anteriores. O PDF deve ser regenerado antes da entrega se o Markdown tiver sido alterado; a verificação de datas é apenas uma proteção auxiliar. O arquivo é verificado antes de substituir uma entrega anterior. Os testes permanecem no repositório, para a discussão.
 
 ## Estrutura e IA generativa
 

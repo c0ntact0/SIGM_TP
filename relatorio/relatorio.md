@@ -116,6 +116,42 @@ A instalação automatizada cria a base sigm_tp com o cenário do objetivo 4, ci
 
 A instalação de raiz, os 64 testes unitários Python e a validação global SQL foram concluídos com sucesso pelo aluno. A integração com QGIS foi validada, incluindo mobilidade em terrenos sobrepostos, vaguear, perseguição de presa passiva e fuga de presa ativa, seleção de participantes e conservação do histórico. A captura e o encerramento automático foram também observados. Num ensaio qualitativo com fator de mobilidade 0,01 na montanha, a orientação variou mais rapidamente do que a direção do deslocamento, de acordo com a redução da aceleração linear sem redução da capacidade angular. Não se efetuaram medições quantitativas a partir da gravação.
 
+# Instalação e utilização
+
+## Instalação do ambiente
+
+Pré-requisitos: PostgreSQL em execução, PostGIS instalado no servidor, clientes `psql` e `createdb`, Bash, Python 3 com venv e pip, e QGIS. O utilizador PostgreSQL deve ter permissões para criar bases de dados e instalar PostGIS. Por omissão, os scripts utilizam o utilizador postgres; se necessário, definir PGUSER, PGHOST e PGPORT e configurar a autenticação local.
+
+Descomprimir SIGM_14_ft.zip, abrir um terminal na pasta que contém src/ e executar:
+
+```bash
+bash src/bash/criar_bd.sh
+bash src/bash/run_tp.sh
+```
+
+O primeiro comando cria sigm_tp, instala o modelo e o motor e carrega o cenário 05, os tipos, objetos, fatores e associações predefinidos. Deve ser executado apenas uma vez: não elimina nem reutiliza uma base existente. O segundo cria .venv se necessário, instala as dependências de requirements.txt (pode necessitar de Internet) e inicia o CLI. Nas utilizações seguintes, executar apenas run_tp.sh. Aceitar sigm_tp e postgres nos pedidos de ligação, ou indicar as credenciais adequadas ao servidor.
+
+## Configuração do QGIS
+
+Criar um projeto vazio, sem SRC (sistema cartesiano não terrestre). No gestor de fontes de dados PostgreSQL, criar uma ligação à base sigm_tp, indicando o servidor (localhost se local), porta (5432 se predefinida) e credenciais. Ligar e adicionar as quatro vistas do esquema public, utilizando a coluna geométrica geo e o identificador único id. Se necessário, indicar manualmente o tipo de geometria e SRID 0; não atribuir um SRC geográfico.
+
+A tabela indica a ordem das camadas no painel, de cima para baixo, e o estilo a carregar a partir de qgis/styles/.
+
+| Vista | Geometria | Ficheiro QML | Atualização |
+|:---|:---|:---|---:|
+| v_objectos_moveis | Polygon | v_objetos_moveis.qml | 500 ms |
+| v_trajectorias | LineString | v_trajetorias.qml | 500 ms |
+| v_espaco | Polygon | v_espaco.qml | 1000 ms |
+| v_terrenos | Polygon | v_terrenos.qml | 1000 ms |
+
+Em cada camada, abrir Propriedades, selecionar Estilo → Carregar estilo, escolher o QML correspondente e aplicar todas as categorias. Confirmar a atualização automática no modo Reload Data (recarregar dados) com os intervalos da tabela. Nos terrenos, confirmar a ordem de desenho por prioridade crescente e id decrescente. Ajustar a extensão do mapa à camada de terrenos (100 × 70 m no cenário inicial). Antes da primeira simulação, apenas os terrenos têm representação; as restantes vistas são preenchidas pelo motor. Guardar o projeto QGIS localmente, se pretendido.
+
+## Execução da simulação
+
+No CLI, selecionar 3 — Simulação, seguido de 1 — Iniciar simulação. Indicar os números dos grupos a excluir, separados por vírgulas (Enter mantém todos), aceitar o passo temporal de 0,1 s ou introduzir outro valor positivo e confirmar. Os pares são indivisíveis. Observar o movimento no QGIS; Ctrl+C termina a execução, preservando o histórico. Se todos os participantes forem capturados, o término é automático. A opção 3 do submenu de simulação permite encerrar uma execução deixada aberta após uma falha anormal.
+
+Para demonstrar os comportamentos separadamente, executar o objeto Livre (vaguear e mobilidade), o par Gato–Rato (presa passiva) e o par Raposa–Coelho (presa ativa), excluindo os restantes grupos em cada execução. O menu 4 — Histórico permite consultar simulações, resultados e capturas; o menu 2 — Cenários permite mudar o terreno e o menu 1 — Configuração permite alterar os dados. Não é necessária configuração manual para a primeira execução.
+
 # Utilização de IA generativa
 
 O ChatGPT foi utilizado como ferramenta de apoio à discussão da arquitetura, identificação de entidades, atributos e associações, análise de alternativas de modelação e elaboração do diagrama EA-EPE. As decisões conceptuais foram discutidas e validadas pelo aluno, com recurso ao enunciado e aos materiais da unidade curricular. O apoio incluiu também a transformação relacional-estendida, a seleção de tipos e a discussão das restrições de integridade. O apoio estendeu-se à implementação das funções SQL, à integração do motor e à elaboração dos testes, cujos resultados foram validados pelo aluno no PostgreSQL. Os prompts relevantes são selecionados no ficheiro `prompt_set.txt`.

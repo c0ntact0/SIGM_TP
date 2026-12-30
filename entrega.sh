@@ -16,7 +16,7 @@ FILES=(
     src/python/*.py src/sql/*.sql
     src/sql/migrations/*.sql
     cenarios/*.sql cenarios/README.md
-    qgis/SIGM_TP.qgz qgis/styles/*.qml
+    qgis/styles/*.qml
     relatorio/relatorio.md relatorio/relatorio.pdf relatorio/images/*.svg
     docs/index.html
 )
