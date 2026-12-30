@@ -145,6 +145,7 @@ OBJECT_TYPE_OPTIONS = {
     "3": "Alterar",
     "4": "Criar perfil Perseguidor",
     "5": "Criar perfil Presa",
+    "6": "Duplicar perfil",
     "0": "Voltar",
 }
 
@@ -192,9 +193,26 @@ def ler_real(prompt, default=None, maximo=None):
               + (f", até {maximo}" if maximo is not None else "") + ".")
 
 
-def ler_tipo_objecto(row=None):
-    nome = ler_nome("Nome: " if row is None else f"Nome [{row[1]}]: ",
-                    default=None if row is None else row[1])
+def ler_nome_tipo(conn, default=None, excluir_id=None):
+    while True:
+        prompt = "Nome" + (f" [{default}]" if default is not None else "")
+        nome = input(prompt + " (/cancelar para cancelar): ").strip()
+        if nome == "/cancelar":
+            return None
+        nome = nome or default
+        if not nome:
+            print("O nome não pode estar vazio.")
+            continue
+        if any(r[1] == nome and r[0] != excluir_id for r in listar_tipos_objecto(conn)):
+            print("Já existe um tipo com esse nome.")
+            continue
+        return nome
+
+
+def ler_tipo_objecto(row=None, nome=None):
+    if nome is None:
+        nome = ler_nome("Nome: " if row is None else f"Nome [{row[1]}]: ",
+                        default=None if row is None else row[1])
     values = [nome]
     for i, (column, label) in enumerate(OBJECT_TYPE_FIELDS):
         default = row[i + 2] if row is not None else (
@@ -245,16 +263,33 @@ def menu_tipos_objecto(conn):
             if choice == "1":
                 mostrar_tipos_objecto(listar_tipos_objecto(conn))
             elif choice == "2":
-                id_tipo = criar_tipo_objecto(conn, ler_tipo_objecto())
+                nome = ler_nome_tipo(conn)
+                if nome is None:
+                    continue
+                id_tipo = criar_tipo_objecto(conn, ler_tipo_objecto(nome=nome))
                 print(f"Tipo de objeto móvel criado: ID {id_tipo}.")
             elif choice in OBJECT_TYPE_PRESETS:
                 values = OBJECT_TYPE_PRESETS[choice]
-                id_tipo, criado = obter_ou_criar_perfil(conn, choice)
-                if criado:
-                    mostrar_tipos_objecto([(id_tipo, *values)])
-                    print(f"Perfil {values[0]} criado: ID {id_tipo}.")
-                else:
-                    print(f"Perfil {values[0]} já existe: ID {id_tipo}.")
+                nome = ler_nome_tipo(conn, default=values[0])
+                if nome is None:
+                    continue
+                values = (nome, *values[1:])
+                id_tipo = criar_tipo_objecto(conn, values)
+                mostrar_tipos_objecto([(id_tipo, *values)])
+                print(f"Perfil {nome} criado: ID {id_tipo}.")
+            elif choice == "6":
+                id_tipo = escolher_tipo_objecto(conn)
+                if id_tipo is None:
+                    continue
+                row = next((r for r in listar_tipos_objecto(conn) if r[0] == id_tipo), None)
+                if row is None:
+                    print("Tipo de objeto móvel inexistente.")
+                    continue
+                nome = ler_nome_tipo(conn, default=row[1] + " (cópia)")
+                if nome is None:
+                    continue
+                novo_id = criar_tipo_objecto(conn, (nome, *row[2:]))
+                print(f"Perfil duplicado: ID {novo_id}.")
             else:
                 rows = listar_tipos_objecto(conn)
                 mostrar_tipos_objecto(rows)
@@ -272,7 +307,10 @@ def menu_tipos_objecto(conn):
                 if row is None:
                     print("Tipo de objeto móvel inexistente.")
                     continue
-                if alterar_tipo_objecto(conn, id_tipo, ler_tipo_objecto(row)):
+                nome = ler_nome_tipo(conn, default=row[1], excluir_id=id_tipo)
+                if nome is None:
+                    continue
+                if alterar_tipo_objecto(conn, id_tipo, ler_tipo_objecto(row, nome=nome)):
                     print("Tipo de objeto móvel alterado.")
                 else:
                     print("Tipo de objeto móvel inexistente.")
@@ -332,11 +370,11 @@ def criar_objecto(conn, nome, id_tipo, cor, presa_activa, figura=DEFAULT_FIGURE)
         return inserir_objecto(conn, nome, id_tipo, cor, presa_activa, figura)
 
 
-def criar_objecto_rapido(conn, perfil, nome, cor):
+def criar_objecto_rapido(conn, choice, nome, cor):
     with conn.transaction():
         # Reutilizar pelo nome, preservando parâmetros e mobilidade.
-        id_tipo, _ = obter_ou_criar_perfil(conn, perfil)
-        return inserir_objecto(conn, nome, id_tipo, cor, perfil == "5", DEFAULT_FIGURE)
+        id_tipo, _ = obter_ou_criar_perfil(conn, choice)
+        return inserir_objecto(conn, nome, id_tipo, cor, choice == "5", DEFAULT_FIGURE)
 
 
 def alterar_objecto(conn, id_objecto, nome, id_tipo, cor, presa_activa):
@@ -549,6 +587,139 @@ def menu_mobilidade(conn):
                 raise
 
 
+PURSUIT_OPTIONS = {
+    "1": "Listar",
+    "2": "Criar associação",
+    "3": "Alterar associação",
+    "4": "Remover associação",
+    "0": "Voltar",
+}
+
+
+def listar_perseguicoes(conn):
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT p.id_perseguidor, o.nome, p.id_alvo, a.nome,
+                   p.boost_perseguicao, p.boost_fuga
+            FROM perseguir p
+            JOIN objecto_movel o ON o.id = p.id_perseguidor
+            JOIN objecto_movel a ON a.id = p.id_alvo
+            ORDER BY p.id_perseguidor
+        """)
+        return cur.fetchall()
+
+
+def criar_perseguicao(conn, perseguidor, alvo, boost_p, boost_a):
+    with conn.cursor() as cur:
+        cur.execute("""
+            INSERT INTO perseguir
+                (id_perseguidor, id_alvo, boost_perseguicao, boost_fuga)
+            VALUES (%s, %s, %s, %s)
+        """, (perseguidor, alvo, boost_p, boost_a))
+
+
+def alterar_perseguicao(conn, anterior, perseguidor, alvo, boost_p, boost_a):
+    with conn.cursor() as cur:
+        cur.execute("""
+            UPDATE perseguir SET id_perseguidor = %s, id_alvo = %s,
+                boost_perseguicao = %s, boost_fuga = %s
+            WHERE id_perseguidor = %s RETURNING id_perseguidor
+        """, (perseguidor, alvo, boost_p, boost_a, anterior))
+        return cur.fetchone() is not None
+
+
+def remover_perseguicao(conn, perseguidor):
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM perseguir WHERE id_perseguidor = %s RETURNING id_perseguidor",
+                    (perseguidor,))
+        return cur.fetchone() is not None
+
+
+def mostrar_perseguicoes(rows):
+    if not rows:
+        print("Não existem associações de perseguição.")
+    for p, nome_p, a, nome_a, bp, ba in rows:
+        print(f"{nome_p} (ID {p}) -> {nome_a} (ID {a}) | "
+              f"Boost perseguição: {bp:.12g} m/s² | Boost fuga: {ba:.12g} m/s²")
+
+
+def escolher_id(rows, prompt, default=None):
+    if not rows:
+        print("Não existem opções disponíveis.")
+        return None
+    ids = {r[0] for r in rows}
+    while True:
+        raw = input(prompt + (f" [{default}]" if default is not None else "")
+                    + " (c para cancelar): ").strip()
+        if raw.lower() == "c":
+            return None
+        try:
+            value = default if not raw else int(raw)
+            if value in ids:
+                return value
+        except ValueError:
+            pass
+        print("ID inválido.")
+
+
+def ler_perseguicao(conn, rows, anterior=None):
+    # Excluir os objetos já envolvidos noutras associações.
+    ocupados = {i for r in rows if anterior is None or r[0] != anterior[0]
+                for i in (r[0], r[2])}
+    livres = [r for r in listar_objectos(conn) if r[0] not in ocupados]
+    if len(livres) < 2:
+        print("São necessários dois objetos disponíveis.")
+        return None
+    for r in livres:
+        print(f"{r[0]} — {r[1]} ({r[3]}) | Presa ativa: {'Sim' if r[5] else 'Não'}")
+    p = escolher_id(livres, "ID do perseguidor", anterior[0] if anterior else None)
+    if p is None:
+        return None
+    a = escolher_id([r for r in livres if r[0] != p], "ID do alvo",
+                    anterior[2] if anterior and anterior[2] != p else None)
+    if a is None:
+        return None
+    bp = anterior[4] if anterior else 4.0
+    ba = anterior[5] if anterior else 2.0
+    bp = ler_real(f"Boost perseguição (m/s²) [{bp}]: ", default=bp)
+    ba = ler_real(f"Boost fuga (m/s²) [{ba}]: ", default=ba)
+    return p, a, bp, ba
+
+
+def menu_perseguicoes(conn):
+    while True:
+        choice = choose("Associações de perseguição", PURSUIT_OPTIONS)
+        if choice == "0":
+            return
+        try:
+            rows = listar_perseguicoes(conn)
+            if choice == "1":
+                mostrar_perseguicoes(rows)
+            elif choice == "2":
+                values = ler_perseguicao(conn, rows)
+                if values is not None:
+                    criar_perseguicao(conn, *values)
+                    print("Associação criada.")
+            else:
+                mostrar_perseguicoes(rows)
+                p = escolher_id(rows, "ID do perseguidor da associação")
+                if p is None:
+                    continue
+                if choice == "3":
+                    anterior = next(r for r in rows if r[0] == p)
+                    values = ler_perseguicao(conn, rows, anterior)
+                    if values is not None:
+                        print("Associação alterada." if alterar_perseguicao(conn, p, *values)
+                              else "Associação inexistente.")
+                elif ler_booleano("Remover associação"):
+                    print("Associação removida." if remover_perseguicao(conn, p)
+                          else "Associação inexistente.")
+        except psycopg.Error as exc:
+            print(f"Erro PostgreSQL: {exc.diag.message_primary or str(exc)}")
+            if conn.closed or conn.broken:
+                raise
+
+
 def menu_configuracao(conn):
     while True:
         choice = choose("Configuração", CONFIG_OPTIONS)
@@ -562,5 +733,5 @@ def menu_configuracao(conn):
             menu_objectos(conn)
         elif choice == "4":
             menu_mobilidade(conn)
-        else:
-            print(f"{CONFIG_OPTIONS[choice]}: funcionalidade por implementar.")
+        elif choice == "5":
+            menu_perseguicoes(conn)

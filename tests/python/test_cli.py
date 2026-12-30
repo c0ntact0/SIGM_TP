@@ -65,7 +65,7 @@ class TestCLI(unittest.TestCase):
 
     def test_navigation(self):
         conn = MagicMock()
-        with patch("builtins.input", side_effect=["1", "5", "0", "5", "1", "2", "0", "0"]), \
+        with patch("builtins.input", side_effect=["1", "0", "2", "5", "1", "2", "0", "0"]), \
              patch("menus.connection_info", return_value=("db", "aluno", "16", "3")) as info, \
              patch("menus.relation_counts", return_value=[("simulacao", 4)]) as counts, \
              redirect_stdout(io.StringIO()) as out:
@@ -160,24 +160,24 @@ class TestCLI(unittest.TestCase):
             self.assertAlmostEqual(values[6], math.radians(120))
             self.assertLessEqual(values[8], values[2])
             self.assertLessEqual(values[9], values[1])
-        with patch("builtins.input", side_effect=["4", "5", "0"]), \
+        with patch("builtins.input", side_effect=["4", "", "5", "Presa rápida", "0"]), \
              patch("configuracao.listar_tipos_objecto", return_value=[]), \
              patch("configuracao.criar_tipo_objecto", return_value=2) as create, \
              redirect_stdout(io.StringIO()):
             configuracao.menu_tipos_objecto(conn)
-        self.assertEqual([call.args for call in create.call_args_list], [(conn, p), (conn, a)])
+        self.assertEqual([call.args for call in create.call_args_list], [(conn, p), (conn, ("Presa rápida", *a[1:]))])
 
     def test_existing_profile_menu(self):
         conn = MagicMock()
         p = configuracao.OBJECT_TYPE_PRESETS["4"]
         modified = (9, p[0], 11., *p[2:])
-        with patch("builtins.input", side_effect=["4", "4", "0"]), \
+        with patch("builtins.input", side_effect=["4", "", "Perseguidor", "/cancelar", "0"]), \
              patch("configuracao.listar_tipos_objecto", return_value=[modified]), \
              patch("configuracao.criar_tipo_objecto") as create, \
              redirect_stdout(io.StringIO()) as out:
             configuracao.menu_tipos_objecto(conn)
         create.assert_not_called()
-        self.assertIn("já existe: ID 9", out.getvalue())
+        self.assertIn("Já existe um tipo com esse nome.", out.getvalue())
 
     def test_object_type_display_degrees(self):
         values = ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3.)
@@ -196,7 +196,7 @@ class TestCLI(unittest.TestCase):
     def test_object_type_menu(self):
         conn = MagicMock()
         values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.)
-        with patch("builtins.input", side_effect=["2", "3", "2", "3", "", "1", "0"]), \
+        with patch("builtins.input", side_effect=["2", "Tipo B", "Tipo C", "3", "2", "", "3", "", "1", "0"]), \
              patch("configuracao.ler_tipo_objecto", return_value=values), \
              patch("configuracao.listar_tipos_objecto", return_value=[(2, *values)]), \
              patch("configuracao.criar_tipo_objecto", return_value=2) as create, \
@@ -310,6 +310,51 @@ class TestCLI(unittest.TestCase):
                                              (2, "floresta", 2, "Presa", .5, True)])
         self.assertIn("1 (por omissão)", out.getvalue())
         self.assertIn("0.5 (definido)", out.getvalue())
+
+    def test_clone_profile(self):
+        conn = MagicMock()
+        p = configuracao.OBJECT_TYPE_PRESETS["4"]
+        with patch("builtins.input", side_effect=["6", "Perseguidor", "Novo", "6", "/cancelar", "0"]), \
+             patch("configuracao.escolher_tipo_objecto", return_value=9), \
+             patch("configuracao.listar_tipos_objecto", return_value=[(9, *p)]), \
+             patch("configuracao.criar_tipo_objecto", return_value=10) as create, redirect_stdout(io.StringIO()):
+            configuracao.menu_tipos_objecto(conn)
+        create.assert_called_once_with(conn, ("Novo", *p[1:]))
+
+    def test_pursuit_queries(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        rows = [(1, "P", 2, "A", 4., 2.)]
+        cur.fetchall.return_value = rows
+        self.assertEqual(configuracao.listar_perseguicoes(conn), rows)
+        configuracao.criar_perseguicao(conn, 1, 2, 4., 2.)
+        self.assertEqual(cur.execute.call_args.args[1], (1, 2, 4., 2.))
+        cur.fetchone.return_value = (1,)
+        self.assertTrue(configuracao.alterar_perseguicao(conn, 1, 2, 1, 3., 1.))
+        self.assertEqual(cur.execute.call_args.args[1], (2, 1, 3., 1., 1))
+        self.assertTrue(configuracao.remover_perseguicao(conn, 1))
+        self.assertEqual(cur.execute.call_args.args[1], (1,))
+
+    def test_pursuit_form(self):
+        conn = MagicMock()
+        objects = [(i, str(i), 1, "Tipo", "#000000", True) for i in range(1, 5)]
+        with patch("configuracao.listar_objectos", return_value=objects), \
+             patch("builtins.input", side_effect=["1", "3", "3", "4", "", ""]), redirect_stdout(io.StringIO()):
+            self.assertEqual(configuracao.ler_perseguicao(conn, [(1, "1", 2, "2", 4., 2.)]), (3, 4, 4., 2.))
+
+    def test_pursuit_menu(self):
+        conn = MagicMock()
+        rows = [(1, "P", 2, "A", 4., 2.)]
+        with patch("builtins.input", side_effect=["1", "2", "3", "1", "4", "1", "n", "4", "1", "s", "0"]), \
+             patch("configuracao.listar_perseguicoes", return_value=rows), \
+             patch("configuracao.ler_perseguicao", return_value=(1, 2, 4., 2.)), \
+             patch("configuracao.criar_perseguicao") as create, \
+             patch("configuracao.alterar_perseguicao", return_value=True) as update, \
+             patch("configuracao.remover_perseguicao", return_value=True) as remove, redirect_stdout(io.StringIO()):
+            configuracao.menu_perseguicoes(conn)
+        create.assert_called_once_with(conn, 1, 2, 4., 2.)
+        update.assert_called_once_with(conn, 1, 1, 2, 4., 2.)
+        remove.assert_called_once_with(conn, 1)
 
     def test_relation_counts(self):
         conn = MagicMock()
