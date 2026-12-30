@@ -55,7 +55,10 @@ def main_menu(conn):
         choice = choose("SIGM — Simulação de objetos móveis", MAIN_OPTIONS)
         if choice == "0":
             return
-        if choice == "5":
+        if choice == "1":
+            from configuracao import menu_configuracao
+            menu_configuracao(conn)
+        elif choice == "5":
             database_menu(conn)
         else:
             print(f"{MAIN_OPTIONS[choice]}: funcionalidade por implementar.")

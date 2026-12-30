@@ -14,6 +14,7 @@ import config
 import database
 import menus
 import main
+import configuracao
 
 
 class TestCLI(unittest.TestCase):
@@ -63,7 +64,7 @@ class TestCLI(unittest.TestCase):
 
     def test_navigation(self):
         conn = MagicMock()
-        with patch("builtins.input", side_effect=["1", "5", "1", "2", "0", "0"]), \
+        with patch("builtins.input", side_effect=["1", "2", "0", "5", "1", "2", "0", "0"]), \
              patch("menus.connection_info", return_value=("db", "aluno", "16", "3")) as info, \
              patch("menus.relation_counts", return_value=[("simulacao", 4)]) as counts, \
              redirect_stdout(io.StringIO()) as out:
@@ -73,6 +74,54 @@ class TestCLI(unittest.TestCase):
         self.assertIn("funcionalidade por implementar", out.getvalue())
         self.assertIn("Base de dados: db", out.getvalue())
         self.assertIn("simulacao", out.getvalue())
+
+    def test_terrain_queries(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        cur.fetchall.return_value = [(1, "planicie", 0)]
+        self.assertEqual(configuracao.listar_tipos_terreno(conn), [(1, "planicie", 0)])
+        cur.fetchone.return_value = (2,)
+        self.assertEqual(configuracao.criar_tipo_terreno(conn, "rio", 2), 2)
+        cur.execute.assert_called_with(
+            "INSERT INTO tipo_terreno (nome, prioridade) VALUES (%s, %s) RETURNING id",
+            ("rio", 2))
+        self.assertTrue(configuracao.alterar_tipo_terreno(conn, 2, "rio", 3))
+        cur.execute.assert_called_with(
+            "UPDATE tipo_terreno SET nome = %s, prioridade = %s WHERE id = %s RETURNING id",
+            ("rio", 3, 2))
+        cur.fetchone.return_value = None
+        self.assertFalse(configuracao.alterar_tipo_terreno(conn, 99, "rio", 3))
+
+    def test_terrain_menu(self):
+        conn = MagicMock()
+        with patch("builtins.input", side_effect=["1", "2", "", "rio", "-1", "2", "3", "2", "", "3", "0"]), \
+             patch("configuracao.listar_tipos_terreno", return_value=[(2, "rio", 2)]), \
+             patch("configuracao.criar_tipo_terreno", return_value=2) as create, \
+             patch("configuracao.alterar_tipo_terreno", return_value=True) as update, \
+             redirect_stdout(io.StringIO()) as out:
+            configuracao.menu_tipos_terreno(conn)
+        create.assert_called_once_with(conn, "rio", 2)
+        update.assert_called_once_with(conn, 2, "rio", 3)
+        self.assertIn("O nome não pode estar vazio", out.getvalue())
+        self.assertIn("Introduz um número inteiro válido", out.getvalue())
+
+    def test_terrain_cancel_update(self):
+        conn = MagicMock()
+        with patch("builtins.input", side_effect=["3", "", "0"]), \
+             patch("configuracao.listar_tipos_terreno", return_value=[(1, "planicie", 0)]), \
+             patch("configuracao.alterar_tipo_terreno") as update, redirect_stdout(io.StringIO()):
+            configuracao.menu_tipos_terreno(conn)
+        update.assert_not_called()
+
+    def test_terrain_database_error(self):
+        conn = MagicMock()
+        conn.closed = False
+        conn.broken = False
+        with patch("builtins.input", side_effect=["2", "rio", "", "0"]), \
+             patch("configuracao.criar_tipo_terreno", side_effect=psycopg.errors.UniqueViolation("Nome duplicado")), \
+             redirect_stdout(io.StringIO()) as out:
+            configuracao.menu_tipos_terreno(conn)
+        self.assertIn("Nome duplicado", out.getvalue())
 
     def test_relation_counts(self):
         conn = MagicMock()
