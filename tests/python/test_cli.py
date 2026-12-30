@@ -64,7 +64,7 @@ class TestCLI(unittest.TestCase):
 
     def test_navigation(self):
         conn = MagicMock()
-        with patch("builtins.input", side_effect=["1", "2", "0", "5", "1", "2", "0", "0"]), \
+        with patch("builtins.input", side_effect=["1", "3", "0", "5", "1", "2", "0", "0"]), \
              patch("menus.connection_info", return_value=("db", "aluno", "16", "3")) as info, \
              patch("menus.relation_counts", return_value=[("simulacao", 4)]) as counts, \
              redirect_stdout(io.StringIO()) as out:
@@ -122,6 +122,51 @@ class TestCLI(unittest.TestCase):
              redirect_stdout(io.StringIO()) as out:
             configuracao.menu_tipos_terreno(conn)
         self.assertIn("Nome duplicado", out.getvalue())
+
+    def test_object_type_queries(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.)
+        cur.fetchall.return_value = [(2, *values)]
+        self.assertEqual(configuracao.listar_tipos_objecto(conn), [(2, *values)])
+        cur.fetchone.return_value = (2,)
+        self.assertEqual(configuracao.criar_tipo_objecto(conn, values), 2)
+        query, params = cur.execute.call_args.args
+        self.assertEqual(query.count("%s"), 10)
+        self.assertEqual(params, values)
+        self.assertTrue(configuracao.alterar_tipo_objecto(conn, 2, values))
+        query, params = cur.execute.call_args.args
+        self.assertEqual(query.count("%s"), 11)
+        self.assertEqual(params, (*values, 2))
+        cur.fetchone.return_value = None
+        self.assertFalse(configuracao.alterar_tipo_objecto(conn, 2, values))
+
+    def test_object_type_form(self):
+        with patch("builtins.input", side_effect=["Tipo B", "10", "5", "2", "1",
+                   "100", "7", "6", "100", "6", "2", "11", "3"]), redirect_stdout(io.StringIO()):
+            values = configuracao.ler_tipo_objecto()
+        self.assertEqual(values, ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.))
+        with patch("builtins.input", side_effect=[""] * 10):
+            self.assertEqual(configuracao.ler_tipo_objecto((2, *values)), values)
+
+    def test_real_input(self):
+        with patch("builtins.input", side_effect=["nan", "inf", "-1", "abc", "2.5"]), redirect_stdout(io.StringIO()):
+            self.assertEqual(configuracao.ler_real("Valor: "), 2.5)
+        with patch("builtins.input", side_effect=["", "1"] ), redirect_stdout(io.StringIO()):
+            self.assertEqual(configuracao.ler_real("Valor: ", default=3, maximo=2), 1.)
+
+    def test_object_type_menu(self):
+        conn = MagicMock()
+        values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.)
+        with patch("builtins.input", side_effect=["2", "3", "2", "3", "", "1", "0"]), \
+             patch("configuracao.ler_tipo_objecto", return_value=values), \
+             patch("configuracao.listar_tipos_objecto", return_value=[(2, *values)]), \
+             patch("configuracao.criar_tipo_objecto", return_value=2) as create, \
+             patch("configuracao.alterar_tipo_objecto", return_value=True) as update, \
+             redirect_stdout(io.StringIO()):
+            configuracao.menu_tipos_objecto(conn)
+        create.assert_called_once_with(conn, values)
+        update.assert_called_once_with(conn, 2, values)
 
     def test_relation_counts(self):
         conn = MagicMock()

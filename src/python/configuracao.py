@@ -1,4 +1,5 @@
 """Gestão da configuração do modelo relacional."""
+import math
 import psycopg
 from menus import choose
 
@@ -119,6 +120,131 @@ def menu_tipos_terreno(conn):
                 raise
 
 
+# Ordem dos atributos no SELECT, INSERT, UPDATE e formulário.
+OBJECT_TYPE_FIELDS = (
+    ("velocidade_max", "Velocidade máxima (m/s)"),
+    ("aceleracao_max", "Aceleração máxima (m/s²)"),
+    ("velocidade_angular_max", "Velocidade angular máxima (rad/s)"),
+    ("aceleracao_angular_max", "Aceleração angular máxima (rad/s²)"),
+    ("distancia_visao", "Distância de visão (m)"),
+    ("angulo_visao", "Abertura total do campo de visão (rad)"),
+    ("distancia_proximidade", "Distância de proximidade (m)"),
+    ("aceleracao_vaguear", "Aceleração nominal ao vaguear (m/s²)"),
+    ("velocidade_vaguear", "Velocidade de cruzeiro ao vaguear (m/s)"),
+)
+OBJECT_TYPE_COLUMNS = ("nome",) + tuple(field[0] for field in OBJECT_TYPE_FIELDS)
+
+
+def listar_tipos_objecto(conn):
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, " + ", ".join(OBJECT_TYPE_COLUMNS)
+            + " FROM tipo_objecto_movel ORDER BY id"
+        )
+        return cur.fetchall()
+
+
+def criar_tipo_objecto(conn, values):
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO tipo_objecto_movel (" + ", ".join(OBJECT_TYPE_COLUMNS)
+            + ") VALUES (" + ", ".join(["%s"] * len(OBJECT_TYPE_COLUMNS))
+            + ") RETURNING id", values
+        )
+        return cur.fetchone()[0]
+
+
+def alterar_tipo_objecto(conn, id_tipo, values):
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE tipo_objecto_movel SET "
+            + ", ".join(col + " = %s" for col in OBJECT_TYPE_COLUMNS)
+            + " WHERE id = %s RETURNING id", (*values, id_tipo)
+        )
+        return cur.fetchone() is not None
+
+
+def ler_real(prompt, default=None, maximo=None):
+    while True:
+        raw = input(prompt).strip()
+        try:
+            value = default if not raw else float(raw)
+            if (value is not None and math.isfinite(value) and value >= 0
+                    and (maximo is None or value <= maximo)):
+                return value
+        except ValueError:
+            pass
+        print("Introduz um número real finito e não negativo"
+              + (f", até {maximo}" if maximo is not None else "") + ".")
+
+
+def ler_tipo_objecto(row=None):
+    nome = ler_nome("Nome: " if row is None else f"Nome [{row[1]}]: ",
+                    default=None if row is None else row[1])
+    values = [nome]
+    for i, (column, label) in enumerate(OBJECT_TYPE_FIELDS):
+        default = row[i + 2] if row is not None else (
+            0.0 if column in ("aceleracao_vaguear", "velocidade_vaguear") else None)
+        maximo = None
+        if column == "angulo_visao":
+            maximo = 2 * math.pi
+        elif column == "aceleracao_vaguear":
+            maximo = values[2]
+        elif column == "velocidade_vaguear":
+            maximo = values[1]
+        prompt = label + (f" [{default}]" if default is not None else "") + ": "
+        values.append(ler_real(prompt, default=default, maximo=maximo))
+    return tuple(values)
+
+
+def mostrar_tipos_objecto(rows):
+    if not rows:
+        print("Não existem tipos de objetos móveis.")
+        return
+    for row in rows:
+        print(f"\nID {row[0]} — {row[1]}")
+        for (_, label), value in zip(OBJECT_TYPE_FIELDS, row[2:]):
+            print(f"  {label}: {value}")
+
+
+def menu_tipos_objecto(conn):
+    while True:
+        choice = choose("Tipos de objetos móveis", TERRAIN_OPTIONS)
+        if choice == "0":
+            return
+        try:
+            if choice == "1":
+                mostrar_tipos_objecto(listar_tipos_objecto(conn))
+            elif choice == "2":
+                id_tipo = criar_tipo_objecto(conn, ler_tipo_objecto())
+                print(f"Tipo de objeto móvel criado: ID {id_tipo}.")
+            else:
+                rows = listar_tipos_objecto(conn)
+                mostrar_tipos_objecto(rows)
+                if not rows:
+                    continue
+                raw = input("ID a alterar (Enter para cancelar): ").strip()
+                if not raw:
+                    continue
+                try:
+                    id_tipo = int(raw)
+                except ValueError:
+                    print("ID inválido.")
+                    continue
+                row = next((r for r in rows if r[0] == id_tipo), None)
+                if row is None:
+                    print("Tipo de objeto móvel inexistente.")
+                    continue
+                if alterar_tipo_objecto(conn, id_tipo, ler_tipo_objecto(row)):
+                    print("Tipo de objeto móvel alterado.")
+                else:
+                    print("Tipo de objeto móvel inexistente.")
+        except psycopg.Error as exc:
+            print(f"Erro PostgreSQL: {exc.diag.message_primary or str(exc)}")
+            if conn.closed or conn.broken:
+                raise
+
+
 def menu_configuracao(conn):
     while True:
         choice = choose("Configuração", CONFIG_OPTIONS)
@@ -126,5 +252,7 @@ def menu_configuracao(conn):
             return
         if choice == "1":
             menu_tipos_terreno(conn)
+        elif choice == "2":
+            menu_tipos_objecto(conn)
         else:
             print(f"{CONFIG_OPTIONS[choice]}: funcionalidade por implementar.")
