@@ -33,6 +33,29 @@ class TestCLI(unittest.TestCase):
                 dbname="sigm_tp_dp", connect_timeout=5,
                 application_name="SIGM_TP", autocommit=True)
 
+    def test_configure_connection_defaults(self):
+        with patch.dict(os.environ, {"PGDATABASE": "sigm_tp_dp", "PGUSER": "aluno"}, clear=True), \
+             patch("builtins.input", side_effect=["", ""]), redirect_stdout(io.StringIO()):
+            options = config.configure_connection()
+        self.assertEqual(options["dbname"], "sigm_tp_dp")
+        self.assertEqual(options["user"], "aluno")
+
+    def test_configure_connection_override(self):
+        with patch.dict(os.environ, {"PGUSER": "original"}, clear=True), \
+             patch("builtins.input", side_effect=["outra_bd", "outro_user"]), redirect_stdout(io.StringIO()):
+            options = config.configure_connection()
+        self.assertEqual(options["dbname"], "outra_bd")
+        self.assertEqual(options["user"], "outro_user")
+        with patch("database.psycopg.connect") as connect:
+            database.connect(options)
+            connect.assert_called_once_with(**options, autocommit=True)
+
+    def test_configure_connection_native_user(self):
+        with patch.dict(os.environ, {}, clear=True), \
+             patch("builtins.input", side_effect=["", ""]), redirect_stdout(io.StringIO()):
+            options = config.configure_connection()
+        self.assertNotIn("user", options)
+
     def test_invalid_option(self):
         with patch("builtins.input", side_effect=["x", " 0 "]), redirect_stdout(io.StringIO()) as out:
             self.assertEqual(menus.choose("Teste", {"0": "Sair"}), "0")
@@ -60,21 +83,24 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(cur.execute.call_count, len(database.RELATIONS))
 
     def test_main_closes_connection(self):
-        with patch("main.connect") as connect, \
+        with patch("main.configure_connection", return_value={"dbname": "db"}), \
+             patch("main.connect") as connect, \
              patch("main.connection_info", return_value=("db", "aluno", "16", "3")), \
              patch("main.main_menu"), redirect_stdout(io.StringIO()):
             self.assertEqual(main.main(), 0)
         connect.return_value.__exit__.assert_called_once()
 
     def test_interrupt_closes_connection(self):
-        with patch("main.connect") as connect, \
+        with patch("main.configure_connection", return_value={"dbname": "db"}), \
+             patch("main.connect") as connect, \
              patch("main.connection_info", return_value=("db", "aluno", "16", "3")), \
              patch("main.main_menu", side_effect=KeyboardInterrupt), redirect_stdout(io.StringIO()):
             self.assertEqual(main.main(), 0)
         connect.return_value.__exit__.assert_called_once()
 
     def test_connection_failure(self):
-        with patch("main.connect", side_effect=psycopg.OperationalError("Ligação indisponível")), \
+        with patch("main.configure_connection", return_value={"dbname": "db"}), \
+             patch("main.connect", side_effect=psycopg.OperationalError("Ligação indisponível")), \
              redirect_stderr(io.StringIO()) as err:
             self.assertEqual(main.main(), 1)
         self.assertIn("Ligação indisponível", err.getvalue())

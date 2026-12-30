@@ -9,10 +9,10 @@ RELATIONS = (
 )
 
 
-def connect():
+def connect(options=None):
     # Consultas independentes não deixam transações abertas.
     # Operações compostas usarão explicitamente conn.transaction().
-    return psycopg.connect(**connection_options(), autocommit=True)
+    return psycopg.connect(**(connection_options() if options is None else options), autocommit=True)
 
 
 def connection_info(conn):

@@ -1,15 +1,16 @@
 """Ponto de entrada: python src/python/main.py."""
 import sys
 import psycopg
+from config import configure_connection
 from database import connect, connection_info
 from menus import main_menu
 
 
 def main():
     try:
-        with connect() as conn:
-            db, _, _, _ = connection_info(conn)
-            print(f"SIGM_TP | Base de dados: {db}")
+        with connect(configure_connection()) as conn:
+            db, user, _, _ = connection_info(conn)
+            print(f"SIGM_TP | Base de dados: {db} | Utilizador: {user}")
             main_menu(conn)
     except (KeyboardInterrupt, EOFError):
         print("\nAplicação terminada.")
