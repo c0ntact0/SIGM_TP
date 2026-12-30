@@ -16,3 +16,8 @@ Para acrescentar um cenário, criar um ficheiro SQL que:
 
 As prioridades dos tipos utilizados são atualizadas pelos exemplos.
 Os fatores de mobilidade não são definidos pelos cenários.
+
+O cenário `05_objetivo4.sql` contém duas planícies, duas florestas,
+duas montanhas e um rio, com sobreposição de terrenos. Para a demonstração
+completa do objetivo 4, configurar pelo menos dois objetos móveis de tipos
+distintos e fatores de mobilidade diferentes através do CLI.
