@@ -28,11 +28,11 @@ class TestSimulacao(unittest.TestCase):
         conn = MagicMock()
         cur = conn.cursor.return_value.__enter__.return_value
         cur.fetchone.return_value = (7,)
-        self.assertEqual(simulacao.iniciar_simulacao(conn, .1), 7)
+        self.assertEqual(simulacao.iniciar_simulacao(conn, .1, [1, 2]), 7)
         conn.transaction.assert_called_once()
         self.assertIn("pg_advisory_xact_lock", cur.execute.call_args_list[0].args[0])
         self.assertIn("ST_Envelope(ST_Collect(g_terreno))", cur.execute.call_args.args[0])
-        self.assertEqual(cur.execute.call_args.args[1], (.1,))
+        self.assertEqual(cur.execute.call_args.args[1], (.1, [1, 2]))
 
     def test_queries(self):
         conn = MagicMock()
@@ -102,15 +102,39 @@ class TestSimulacao(unittest.TestCase):
                 simulacao.executar_simulacao(conn, 7, .1)
         stop.assert_called_once_with(conn, 7)
 
+    def test_grupos(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        cur.fetchall.return_value = [(1,"Gato",2,"Rato"),(3,"Livre",None,None)]
+        self.assertEqual(simulacao.listar_grupos_participantes(conn), cur.fetchall.return_value)
+        self.assertIn("UNION ALL", cur.execute.call_args.args[0])
+
+    def test_seleccao(self):
+        grupos = [(1,"Gato",2,"Rato"),(3,"Livre",None,None)]
+        for inputs, expected in (([""],[1,2,3]),(["1"],[3]),(["2"],[1,2]),
+                                 (["9","1,2","abc","2"],[1,2])):
+            with patch("simulacao.listar_grupos_participantes", return_value=grupos), \
+                 patch("builtins.input", side_effect=inputs), redirect_stdout(io.StringIO()):
+                self.assertEqual(simulacao.seleccionar_participantes(MagicMock()), expected)
+
+    def test_seleccao_vazia_cancelada(self):
+        with patch("simulacao.listar_grupos_participantes", return_value=[]), redirect_stdout(io.StringIO()):
+            self.assertIsNone(simulacao.seleccionar_participantes(MagicMock()))
+        with patch("simulacao.listar_grupos_participantes", return_value=[(1,"Livre",None,None)]), \
+             patch("builtins.input", return_value=r"\c"), redirect_stdout(io.StringIO()):
+            with self.assertRaises(OperacaoCancelada):
+                simulacao.seleccionar_participantes(MagicMock())
+
     def test_menu_inicio(self):
         conn = MagicMock()
         with patch("simulacao.simulacao_activa", return_value=None), \
+             patch("simulacao.seleccionar_participantes", return_value=[1, 2]), \
              patch("simulacao.iniciar_simulacao", return_value=7) as start, \
              patch("simulacao.executar_simulacao") as run, \
              patch("builtins.input", side_effect=["1", r"\c", "1", "", "n", "1", "", "s", "0"]), \
              redirect_stdout(io.StringIO()):
             simulacao.menu_simulacao(conn)
-        start.assert_called_once_with(conn, .1)
+        start.assert_called_once_with(conn, .1, [1, 2])
         run.assert_called_once_with(conn, 7, .1)
 
     def test_menu_activa(self):

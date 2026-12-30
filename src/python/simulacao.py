@@ -31,16 +31,63 @@ def ultima_simulacao(conn):
         return row[0] if row else None
 
 
-def iniciar_simulacao(conn, dt):
+def listar_grupos_participantes(conn):
+    """Cada linha representa um par indivisível ou um objeto livre."""
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT p.id_perseguidor, o.nome, p.id_alvo, a.nome
+            FROM perseguir p
+            JOIN objecto_movel o ON o.id=p.id_perseguidor
+            JOIN objecto_movel a ON a.id=p.id_alvo
+            UNION ALL
+            SELECT o.id, o.nome, NULL::integer, NULL::varchar
+            FROM objecto_movel o
+            WHERE NOT EXISTS (SELECT 1 FROM perseguir p
+                WHERE o.id IN (p.id_perseguidor,p.id_alvo))
+            ORDER BY 1
+        """)
+        return cur.fetchall()
+
+
+def seleccionar_participantes(conn):
+    grupos = listar_grupos_participantes(conn)
+    if not grupos:
+        print("Não existem objetos móveis.")
+        return None
+    print("Participantes disponíveis (todos selecionados por omissão):")
+    for i, (id_obj, nome, id_alvo, alvo) in enumerate(grupos, 1):
+        if id_alvo is None:
+            print(f"  {i}. {nome} (ID {id_obj}) — livre")
+        else:
+            print(f"  {i}. {nome} (ID {id_obj}) -> {alvo} (ID {id_alvo})")
+    while True:
+        raw = ler_input("Grupos a excluir (números separados por vírgulas; Enter = nenhum): ")
+        try:
+            excluidos = {int(x.strip()) for x in raw.split(",")} if raw else set()
+            if not excluidos <= set(range(1, len(grupos)+1)):
+                raise ValueError
+        except ValueError:
+            print("Indica números de grupos válidos.")
+            continue
+        ids = sorted(id_obj for i, g in enumerate(grupos, 1) if i not in excluidos
+                     for id_obj in (g[0], g[2]) if id_obj is not None)
+        if not ids:
+            print("Seleciona pelo menos um grupo.")
+            continue
+        print(f"Participantes selecionados: {len(ids)} (IDs: {', '.join(map(str, ids))})")
+        return ids
+
+
+def iniciar_simulacao(conn, dt, participantes=None):
     # Derivar o espaço persistente sob o mesmo bloqueio usado pelo motor.
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("SELECT pg_advisory_xact_lock(53471,1)")
             cur.execute("""
                 SELECT iniciar_simulacao(
-                    ST_Envelope(ST_Collect(g_terreno)), %s)
+                    ST_Envelope(ST_Collect(g_terreno)), %s, %s::integer[])
                 FROM terreno
-            """, (dt,))
+            """, (dt, participantes))
             return cur.fetchone()[0]
 
 
@@ -124,10 +171,13 @@ def menu_simulacao(conn):
                 if simulacao_activa(conn) is not None:
                     print("Já existe uma simulação ativa. Termina-a antes de iniciar outra.")
                     continue
+                participantes = seleccionar_participantes(conn)
+                if participantes is None:
+                    continue
                 dt = ler_passo_temporal()
                 if not ler_booleano("Iniciar simulação"):
                     continue
-                id_sim = iniciar_simulacao(conn, dt)
+                id_sim = iniciar_simulacao(conn, dt, participantes)
                 executar_simulacao(conn, id_sim, dt)
             elif choice == "2":
                 id_sim = simulacao_activa(conn)

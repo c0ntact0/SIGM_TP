@@ -1,6 +1,6 @@
 -- Fase 3.6.4.2: inicialização da execução e registo do passo zero.
-CREATE FUNCTION iniciar_simulacao(espaco geometry,
-    passo_temporal double precision DEFAULT 0.1)
+CREATE OR REPLACE FUNCTION iniciar_simulacao(espaco geometry,
+    passo_temporal double precision, participantes integer[])
 RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE
     obj record;
@@ -24,16 +24,30 @@ BEGIN
     END IF;
     PERFORM validar_passo_temporal(passo_temporal);
     PERFORM validar_cobertura_espaco(espaco);
-    IF NOT EXISTS (SELECT 1 FROM objecto_movel) THEN
-        RAISE EXCEPTION 'Não existem objetos móveis' USING ERRCODE='23514';
+    IF participantes IS NULL THEN
+        SELECT array_agg(id ORDER BY id) INTO participantes FROM objecto_movel;
     END IF;
+    IF coalesce(cardinality(participantes),0)=0 THEN
+        RAISE EXCEPTION 'Não existem participantes' USING ERRCODE='23514';
+    END IF;
+    IF EXISTS (SELECT 1 FROM unnest(participantes) p(id)
+        WHERE p.id IS NULL OR NOT EXISTS (SELECT 1 FROM objecto_movel o WHERE o.id=p.id)) THEN
+        RAISE EXCEPTION 'Participante inexistente ou nulo' USING ERRCODE='23514';
+    END IF;
+    IF EXISTS (SELECT 1 FROM perseguir p
+        WHERE (p.id_perseguidor=ANY(participantes)) <> (p.id_alvo=ANY(participantes))) THEN
+        RAISE EXCEPTION 'Os pares de perseguição devem participar conjuntamente' USING ERRCODE='23514';
+    END IF;
+
+    UPDATE cinematica SET activo=false
+    WHERE NOT (id_objecto=ANY(participantes));
 
     -- A restrição de SIMULACAO valida também a geometria do espaço.
     INSERT INTO simulacao(g_espaco,passo_temporal)
     VALUES (espaco,passo_temporal) RETURNING id INTO id_execucao;
 
     FOR obj IN SELECT o.id,o.id_tipo_objecto,raio_envolvente(o.g_figura) AS raio
-        FROM objecto_movel o ORDER BY raio DESC,o.id
+        FROM objecto_movel o WHERE o.id=ANY(participantes) ORDER BY raio DESC,o.id
     LOOP
         limites := limites_objecto(espaco,obj.raio);
         encontrado := false;
@@ -73,7 +87,14 @@ BEGIN
         g_posicao,orientacao,velocidade,aceleracao,estado,activo)
     SELECT c.id_objecto,id_execucao,0,0,c.g_posicao,c.orientacao,
         c.velocidade,c.aceleracao,c.estado,c.activo
-    FROM cinematica c;
+    FROM cinematica c WHERE c.id_objecto=ANY(participantes);
     RETURN id_execucao;
 END;
+$$;
+
+-- Compatibilidade com as chamadas anteriores: todos os objetos.
+CREATE OR REPLACE FUNCTION iniciar_simulacao(espaco geometry,
+    passo_temporal double precision DEFAULT 0.1)
+RETURNS integer LANGUAGE sql AS $$
+    SELECT iniciar_simulacao($1,$2,NULL::integer[]);
 $$;
