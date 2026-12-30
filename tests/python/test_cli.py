@@ -392,6 +392,17 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(main.main(), 0)
         connect.return_value.__exit__.assert_called_once()
 
+    def test_exit_commands_close_connection(self):
+        for command in (r"\q", r"\s"):
+            with patch("main.configure_connection", return_value={"dbname": "db"}), \
+                 patch("main.connect") as connect, \
+                 patch("main.connection_info", return_value=("db", "aluno", "16", "3")), \
+                 patch("builtins.input", side_effect=["1", "1", "2", "rio", command]), \
+                 patch("configuracao.criar_tipo_terreno") as create, redirect_stdout(io.StringIO()):
+                self.assertEqual(main.main(), 0)
+            create.assert_not_called()
+            connect.return_value.__exit__.assert_called_once()
+
     def test_connection_failure(self):
         with patch("main.configure_connection", return_value={"dbname": "db"}), \
              patch("main.connect", side_effect=psycopg.OperationalError("Ligação indisponível")), \

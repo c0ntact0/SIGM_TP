@@ -27,7 +27,7 @@ def choose(title, options):
         try:
             choice = ler_input("Opção: ")
         except OperacaoCancelada:
-            if title != "SIGM — Simulação de objetos móveis":
+            if options.get("0") != "Sair":
                 return "0"
             print("Já estás no menu principal.")
             continue
