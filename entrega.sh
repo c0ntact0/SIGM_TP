@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
-OUTPUT="$ROOT/SIGM_14_ft.zip"
+OUTPUT="$ROOT/SIGM_14_tF.zip"
 
 command -v zip >/dev/null || { printf 'Comando zip não encontrado.\n' >&2; exit 1; }
 command -v unzip >/dev/null || { printf 'Comando unzip não encontrado.\n' >&2; exit 1; }
