@@ -57,6 +57,7 @@ BEGIN
     -- Cada comando inválido é executado numa subtransação.
     FOR teste IN SELECT * FROM (VALUES
         ('nome de tipo repetido', format('INSERT INTO tipo_terreno(nome,prioridade) VALUES (%L,0)',nome_teste), '23505'),
+        ('nome de tipo de objeto repetido', format('INSERT INTO tipo_objecto_movel(nome, velocidade_max, aceleracao_max, velocidade_angular_max, aceleracao_angular_max, distancia_visao, angulo_visao, distancia_proximidade) SELECT nome, velocidade_max, aceleracao_max, velocidade_angular_max, aceleracao_angular_max, distancia_visao, angulo_visao, distancia_proximidade FROM tipo_objecto_movel WHERE id=%s',tm), '23505'),
         ('prioridade negativa', format('UPDATE tipo_terreno SET prioridade=-1 WHERE id=%s',tt), '23514'),
         ('aceleração de vaguear negativa', format('UPDATE tipo_objecto_movel SET aceleracao_vaguear=-1 WHERE id=%s',tm), '23514'),
         ('aceleração de vaguear excessiva', format('UPDATE tipo_objecto_movel SET aceleracao_vaguear=6 WHERE id=%s',tm), '23514'),

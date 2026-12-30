@@ -228,6 +228,14 @@ def mostrar_tipos_objecto(rows):
             print(f"  {label}: {value:.12g}")
 
 
+def obter_ou_criar_perfil(conn, perfil):
+    values = OBJECT_TYPE_PRESETS[perfil]
+    for row in listar_tipos_objecto(conn):
+        if row[1] == values[0]:
+            return row[0], False
+    return criar_tipo_objecto(conn, values), True
+
+
 def menu_tipos_objecto(conn):
     while True:
         choice = choose("Tipos de objetos móveis", OBJECT_TYPE_OPTIONS)
@@ -241,9 +249,12 @@ def menu_tipos_objecto(conn):
                 print(f"Tipo de objeto móvel criado: ID {id_tipo}.")
             elif choice in OBJECT_TYPE_PRESETS:
                 values = OBJECT_TYPE_PRESETS[choice]
-                mostrar_tipos_objecto([("novo", *values)])
-                id_tipo = criar_tipo_objecto(conn, values)
-                print(f"Perfil {values[0]} criado: ID {id_tipo}.")
+                id_tipo, criado = obter_ou_criar_perfil(conn, choice)
+                if criado:
+                    mostrar_tipos_objecto([(id_tipo, *values)])
+                    print(f"Perfil {values[0]} criado: ID {id_tipo}.")
+                else:
+                    print(f"Perfil {values[0]} já existe: ID {id_tipo}.")
             else:
                 rows = listar_tipos_objecto(conn)
                 mostrar_tipos_objecto(rows)
@@ -322,14 +333,9 @@ def criar_objecto(conn, nome, id_tipo, cor, presa_activa, figura=DEFAULT_FIGURE)
 
 
 def criar_objecto_rapido(conn, perfil, nome, cor):
-    values = OBJECT_TYPE_PRESETS[perfil]
     with conn.transaction():
-        # Reutilizar apenas um tipo com os mesmos parâmetros do perfil.
-        # Um tipo anteriormente alterado não é sobrescrito.
-        id_tipo = next((r[0] for r in listar_tipos_objecto(conn)
-                        if tuple(r[1:]) == values), None)
-        if id_tipo is None:
-            id_tipo = criar_tipo_objecto(conn, values)
+        # Reutilizar pelo nome, preservando parâmetros e mobilidade.
+        id_tipo, _ = obter_ou_criar_perfil(conn, perfil)
         return inserir_objecto(conn, nome, id_tipo, cor, perfil == "5", DEFAULT_FIGURE)
 
 

@@ -161,10 +161,23 @@ class TestCLI(unittest.TestCase):
             self.assertLessEqual(values[8], values[2])
             self.assertLessEqual(values[9], values[1])
         with patch("builtins.input", side_effect=["4", "5", "0"]), \
+             patch("configuracao.listar_tipos_objecto", return_value=[]), \
              patch("configuracao.criar_tipo_objecto", return_value=2) as create, \
              redirect_stdout(io.StringIO()):
             configuracao.menu_tipos_objecto(conn)
         self.assertEqual([call.args for call in create.call_args_list], [(conn, p), (conn, a)])
+
+    def test_existing_profile_menu(self):
+        conn = MagicMock()
+        p = configuracao.OBJECT_TYPE_PRESETS["4"]
+        modified = (9, p[0], 11., *p[2:])
+        with patch("builtins.input", side_effect=["4", "4", "0"]), \
+             patch("configuracao.listar_tipos_objecto", return_value=[modified]), \
+             patch("configuracao.criar_tipo_objecto") as create, \
+             redirect_stdout(io.StringIO()) as out:
+            configuracao.menu_tipos_objecto(conn)
+        create.assert_not_called()
+        self.assertIn("já existe: ID 9", out.getvalue())
 
     def test_object_type_display_degrees(self):
         values = ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3.)
@@ -220,7 +233,7 @@ class TestCLI(unittest.TestCase):
         conn = MagicMock()
         p = configuracao.OBJECT_TYPE_PRESETS["4"]
         a = configuracao.OBJECT_TYPE_PRESETS["5"]
-        with patch("configuracao.listar_tipos_objecto", return_value=[(3, *p)]), \
+        with patch("configuracao.listar_tipos_objecto", return_value=[(3, p[0], 11., *p[2:])]), \
              patch("configuracao.criar_tipo_objecto", return_value=4) as create, \
              patch("configuracao.inserir_objecto", return_value=8) as insert:
             self.assertEqual(configuracao.criar_objecto_rapido(conn, "4", "P1", "#FF0000"), 8)
