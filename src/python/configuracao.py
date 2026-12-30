@@ -1,5 +1,6 @@
 """Gestão da configuração do modelo relacional."""
 import math
+import re
 import psycopg
 from menus import choose
 
@@ -270,6 +271,189 @@ def menu_tipos_objecto(conn):
                 raise
 
 
+DEFAULT_FIGURE = "POLYGON((2 0,-1 1,-1 -1,2 0))"
+OBJECT_OPTIONS = {
+    "1": "Listar",
+    "2": "Criar manualmente",
+    "3": "Alterar",
+    "4": "Criar perseguidor",
+    "5": "Criar presa",
+    "0": "Voltar",
+}
+
+
+def listar_objectos(conn):
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT o.id, o.nome, o.id_tipo_objecto, t.nome, o.cor,
+                   o.presa_activa, ST_AsText(o.g_figura),
+                   c.estado::text, c.activo
+            FROM objecto_movel o
+            JOIN tipo_objecto_movel t ON t.id = o.id_tipo_objecto
+            JOIN cinematica c ON c.id_objecto = o.id
+            ORDER BY o.id
+        """)
+        return cur.fetchall()
+
+
+def inserir_objecto(conn, nome, id_tipo, cor, presa_activa, figura):
+    """Inserção interna; deve ser chamada dentro de uma transação."""
+    with conn.cursor() as cur:
+        cur.execute("""
+            INSERT INTO objecto_movel
+                (nome, id_tipo_objecto, cor, presa_activa, g_figura)
+            VALUES (%s, %s, %s, %s, ST_GeomFromText(%s, 0))
+            RETURNING id
+        """, (nome, id_tipo, cor, presa_activa, figura))
+        id_objecto = cur.fetchone()[0]
+        cur.execute("""
+            INSERT INTO cinematica
+                (id_objecto, g_posicao, orientacao, velocidade, aceleracao)
+            VALUES (%s, ST_MakePoint(0, 0), 0,
+                    ROW(ROW(0, 0)::t_vector, 0)::t_velocidade,
+                    ROW(ROW(0, 0)::t_vector, 0)::t_aceleracao)
+        """, (id_objecto,))
+        return id_objecto
+
+
+def criar_objecto(conn, nome, id_tipo, cor, presa_activa, figura=DEFAULT_FIGURE):
+    with conn.transaction():
+        return inserir_objecto(conn, nome, id_tipo, cor, presa_activa, figura)
+
+
+def criar_objecto_rapido(conn, perfil, nome, cor):
+    values = OBJECT_TYPE_PRESETS[perfil]
+    with conn.transaction():
+        # Reutilizar apenas um tipo com os mesmos parâmetros do perfil.
+        # Um tipo anteriormente alterado não é sobrescrito.
+        id_tipo = next((r[0] for r in listar_tipos_objecto(conn)
+                        if tuple(r[1:]) == values), None)
+        if id_tipo is None:
+            id_tipo = criar_tipo_objecto(conn, values)
+        return inserir_objecto(conn, nome, id_tipo, cor, perfil == "5", DEFAULT_FIGURE)
+
+
+def alterar_objecto(conn, id_objecto, nome, id_tipo, cor, presa_activa):
+    with conn.cursor() as cur:
+        cur.execute("""
+            UPDATE objecto_movel
+            SET nome = %s, id_tipo_objecto = %s, cor = %s, presa_activa = %s
+            WHERE id = %s RETURNING id
+        """, (nome, id_tipo, cor, presa_activa, id_objecto))
+        return cur.fetchone() is not None
+
+
+def mostrar_objectos(rows):
+    if not rows:
+        print("Não existem objetos móveis.")
+        return
+    for id_objecto, nome, id_tipo, tipo, cor, presa, figura, estado, activo in rows:
+        print(f"\nID {id_objecto} — {nome}")
+        print(f"  Tipo: {tipo} (ID {id_tipo}) | Cor: {cor}")
+        print(f"  Presa ativa: {'Sim' if presa else 'Não'}")
+        print(f"  Figura: {figura}")
+        print(f"  Estado cinemático: {estado} | Ativo: {'Sim' if activo else 'Não'}")
+
+
+def ler_cor(default):
+    while True:
+        value = input(f"Cor hexadecimal [{default}]: ").strip() or default
+        if re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+            return value.upper()
+        print("Introduz uma cor no formato #RRGGBB.")
+
+
+def ler_booleano(prompt, default=False):
+    while True:
+        value = input(f"{prompt} [{'s' if default else 'n'}]: ").strip().lower()
+        if not value:
+            return default
+        if value in ("s", "sim"):
+            return True
+        if value in ("n", "não", "nao"):
+            return False
+        print("Introduz s ou n.")
+
+
+def escolher_tipo_objecto(conn, default=None):
+    rows = listar_tipos_objecto(conn)
+    if not rows:
+        print("Cria primeiro um tipo de objeto móvel.")
+        return None
+    for row in rows:
+        print(f"{row[0]} — {row[1]}")
+    ids = {row[0] for row in rows}
+    while True:
+        raw = input("ID do tipo" + (f" [{default}]" if default is not None else "")
+                    + " (c para cancelar): ").strip()
+        if raw.lower() == "c":
+            return None
+        try:
+            value = default if not raw else int(raw)
+            if value in ids:
+                return value
+        except ValueError:
+            pass
+        print("ID de tipo inválido.")
+
+
+def menu_objectos(conn):
+    while True:
+        choice = choose("Objetos móveis", OBJECT_OPTIONS)
+        if choice == "0":
+            return
+        try:
+            if choice == "1":
+                mostrar_objectos(listar_objectos(conn))
+            elif choice == "2":
+                id_tipo = escolher_tipo_objecto(conn)
+                if id_tipo is None:
+                    continue
+                nome = ler_nome("Nome: ")
+                cor = ler_cor("#0000FF")
+                presa = ler_booleano("Presa ativa")
+                figura = input("Figura WKT (Enter para triângulo predefinido): ").strip() or DEFAULT_FIGURE
+                id_objecto = criar_objecto(conn, nome, id_tipo, cor, presa, figura)
+                print(f"Objeto móvel criado: ID {id_objecto}.")
+            elif choice in ("4", "5"):
+                default = OBJECT_TYPE_PRESETS[choice][0]
+                nome = ler_nome(f"Nome [{default}]: ", default=default)
+                cor = ler_cor("#FF0000" if choice == "4" else "#00FF00")
+                id_objecto = criar_objecto_rapido(conn, choice, nome, cor)
+                print(f"Objeto móvel criado: ID {id_objecto}.")
+            else:
+                rows = listar_objectos(conn)
+                mostrar_objectos(rows)
+                if not rows:
+                    continue
+                raw = input("ID a alterar (Enter para cancelar): ").strip()
+                if not raw:
+                    continue
+                try:
+                    id_objecto = int(raw)
+                except ValueError:
+                    print("ID inválido.")
+                    continue
+                row = next((r for r in rows if r[0] == id_objecto), None)
+                if row is None:
+                    print("Objeto móvel inexistente.")
+                    continue
+                id_tipo = escolher_tipo_objecto(conn, row[2])
+                if id_tipo is None:
+                    continue
+                nome = ler_nome(f"Nome [{row[1]}]: ", default=row[1])
+                cor = ler_cor(row[4])
+                presa = ler_booleano("Presa ativa", row[5])
+                if alterar_objecto(conn, id_objecto, nome, id_tipo, cor, presa):
+                    print("Objeto móvel alterado.")
+                else:
+                    print("Objeto móvel inexistente.")
+        except psycopg.Error as exc:
+            print(f"Erro PostgreSQL: {exc.diag.message_primary or str(exc)}")
+            if conn.closed or conn.broken:
+                raise
+
+
 def menu_configuracao(conn):
     while True:
         choice = choose("Configuração", CONFIG_OPTIONS)
@@ -279,5 +463,7 @@ def menu_configuracao(conn):
             menu_tipos_terreno(conn)
         elif choice == "2":
             menu_tipos_objecto(conn)
+        elif choice == "3":
+            menu_objectos(conn)
         else:
             print(f"{CONFIG_OPTIONS[choice]}: funcionalidade por implementar.")

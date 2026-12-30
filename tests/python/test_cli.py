@@ -65,7 +65,7 @@ class TestCLI(unittest.TestCase):
 
     def test_navigation(self):
         conn = MagicMock()
-        with patch("builtins.input", side_effect=["1", "3", "0", "5", "1", "2", "0", "0"]), \
+        with patch("builtins.input", side_effect=["1", "4", "0", "5", "1", "2", "0", "0"]), \
              patch("menus.connection_info", return_value=("db", "aluno", "16", "3")) as info, \
              patch("menus.relation_counts", return_value=[("simulacao", 4)]) as counts, \
              redirect_stdout(io.StringIO()) as out:
@@ -157,7 +157,7 @@ class TestCLI(unittest.TestCase):
         self.assertGreater(p[1], a[1])
         self.assertGreater(p[2], a[2])
         for values in (p, a):
-            self.assertEqual(values[6], 2 * math.pi)
+            self.assertAlmostEqual(values[6], math.radians(120))
             self.assertLessEqual(values[8], values[2])
             self.assertLessEqual(values[9], values[1])
         with patch("builtins.input", side_effect=["4", "5", "0"]), \
@@ -192,6 +192,70 @@ class TestCLI(unittest.TestCase):
             configuracao.menu_tipos_objecto(conn)
         create.assert_called_once_with(conn, values)
         update.assert_called_once_with(conn, 2, values)
+
+    def test_create_object_transaction(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        cur.fetchone.return_value = (7,)
+        self.assertEqual(configuracao.criar_objecto(conn, "Livre", 2, "#0000FF", False), 7)
+        conn.transaction.assert_called_once_with()
+        conn.transaction.return_value.__exit__.assert_called_once_with(None, None, None)
+        first, second = cur.execute.call_args_list
+        self.assertIn("INSERT INTO objecto_movel", first.args[0])
+        self.assertEqual(first.args[1], ("Livre", 2, "#0000FF", False, configuracao.DEFAULT_FIGURE))
+        self.assertIn("INSERT INTO cinematica", second.args[0])
+        self.assertEqual(second.args[1], (7,))
+
+    def test_create_object_failure(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        cur.fetchone.return_value = (7,)
+        cur.execute.side_effect = [None, psycopg.errors.CheckViolation("Cinemática inválida")]
+        with self.assertRaises(psycopg.errors.CheckViolation):
+            configuracao.criar_objecto(conn, "Livre", 2, "#0000FF", False)
+        self.assertIs(conn.transaction.return_value.__exit__.call_args.args[0],
+                      psycopg.errors.CheckViolation)
+
+    def test_quick_object_profiles(self):
+        conn = MagicMock()
+        p = configuracao.OBJECT_TYPE_PRESETS["4"]
+        a = configuracao.OBJECT_TYPE_PRESETS["5"]
+        with patch("configuracao.listar_tipos_objecto", return_value=[(3, *p)]), \
+             patch("configuracao.criar_tipo_objecto", return_value=4) as create, \
+             patch("configuracao.inserir_objecto", return_value=8) as insert:
+            self.assertEqual(configuracao.criar_objecto_rapido(conn, "4", "P1", "#FF0000"), 8)
+            create.assert_not_called()
+            insert.assert_called_with(conn, "P1", 3, "#FF0000", False, configuracao.DEFAULT_FIGURE)
+            configuracao.criar_objecto_rapido(conn, "5", "A1", "#00FF00")
+            create.assert_called_once_with(conn, a)
+            insert.assert_called_with(conn, "A1", 4, "#00FF00", True, configuracao.DEFAULT_FIGURE)
+        self.assertEqual(conn.transaction.call_count, 2)
+
+    def test_object_update(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        cur.fetchone.return_value = (7,)
+        self.assertTrue(configuracao.alterar_objecto(conn, 7, "Novo", 2, "#ABCDEF", True))
+        self.assertEqual(cur.execute.call_args.args[1], ("Novo", 2, "#ABCDEF", True, 7))
+        self.assertNotIn("g_figura", cur.execute.call_args.args[0])
+        cur.fetchone.return_value = None
+        self.assertFalse(configuracao.alterar_objecto(conn, 7, "Novo", 2, "#ABCDEF", True))
+
+    def test_object_menu(self):
+        conn = MagicMock()
+        row = (7, "Livre", 2, "Tipo B", "#0000FF", False, configuracao.DEFAULT_FIGURE, "vaguear", True)
+        with patch("builtins.input", side_effect=["2", "Livre", "azul", "", "", "", "4", "", "", "5", "", "", "3", "7", "", "", "s", "1", "0"]), \
+             patch("configuracao.escolher_tipo_objecto", return_value=2), \
+             patch("configuracao.listar_objectos", return_value=[row]), \
+             patch("configuracao.criar_objecto", return_value=7) as create, \
+             patch("configuracao.criar_objecto_rapido", return_value=8) as quick, \
+             patch("configuracao.alterar_objecto", return_value=True) as update, \
+             redirect_stdout(io.StringIO()):
+            configuracao.menu_objectos(conn)
+        create.assert_called_once_with(conn, "Livre", 2, "#0000FF", False, configuracao.DEFAULT_FIGURE)
+        self.assertEqual([call.args for call in quick.call_args_list],
+                         [(conn, "4", "Perseguidor", "#FF0000"), (conn, "5", "Presa", "#00FF00")])
+        update.assert_called_once_with(conn, 7, "Livre", 2, "#0000FF", True)
 
     def test_relation_counts(self):
         conn = MagicMock()
