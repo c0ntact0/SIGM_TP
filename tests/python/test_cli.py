@@ -197,13 +197,14 @@ class TestCLI(unittest.TestCase):
         conn = MagicMock()
         values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.)
         with patch("builtins.input", side_effect=["2", "Tipo B", "Tipo C", "3", "2", "", "3", "", "1", "0"]), \
-             patch("configuracao.ler_tipo_objecto", return_value=values), \
+             patch("configuracao.ler_tipo_objecto", side_effect=[("Tipo C", *values[1:]), values]) as form, \
              patch("configuracao.listar_tipos_objecto", return_value=[(2, *values)]), \
              patch("configuracao.criar_tipo_objecto", return_value=2) as create, \
              patch("configuracao.alterar_tipo_objecto", return_value=True) as update, \
              redirect_stdout(io.StringIO()):
             configuracao.menu_tipos_objecto(conn)
-        create.assert_called_once_with(conn, values)
+        create.assert_called_once_with(conn, ("Tipo C", *values[1:]))
+        self.assertEqual(form.call_args_list[0].kwargs, {"nome": "Tipo C"})
         update.assert_called_once_with(conn, 2, values)
 
     def test_create_object_transaction(self):
