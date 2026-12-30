@@ -180,7 +180,7 @@ Depois de atualizar e rever relatorio/relatorio.pdf, executar:
 bash entrega.sh
 ```
 
-O script cria SIGM_14_ft.zip na raiz, com código, dados iniciais, cenários, QGIS, relatório, README, prompts e página de estudo. Não inclui tests/, validar_bd.sh, .venv, .git, caches ou ficheiros ZIP anteriores. O PDF deve ser regenerado antes da entrega se o Markdown tiver sido alterado; a verificação de datas é apenas uma proteção auxiliar. O arquivo é verificado antes de substituir uma entrega anterior. Os testes permanecem no repositório, para a discussão.
+O script cria SIGM_14_ft.zip na raiz, com código, dados iniciais, cenários, QGIS, relatório, prompts e página de estudo. Não inclui README.md, entrega.sh, tests/, validar_bd.sh, .venv, .git, caches ou ficheiros ZIP anteriores. O PDF deve ser regenerado antes da entrega se o Markdown tiver sido alterado; a verificação de datas é apenas uma proteção auxiliar. O arquivo é verificado antes de substituir uma entrega anterior. Os testes permanecem no repositório, para a discussão.
 
 ## Estrutura e IA generativa
 

@@ -11,7 +11,7 @@ command -v unzip >/dev/null || { printf 'Comando unzip não encontrado.\n' >&2; 
 # Lista positiva: não incluir testes, validação, ambiente virtual, Git,
 # ficheiros de cache, backups, dumps ou entregas anteriores.
 FILES=(
-    README.md requirements.txt prompt_set.txt entrega.sh
+    requirements.txt prompt_set.txt
     src/bash/criar_bd.sh src/bash/run_tp.sh
     src/python/*.py src/sql/*.sql
     src/sql/migrations/*.sql
