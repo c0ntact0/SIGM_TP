@@ -62,7 +62,7 @@ if ! psql -X --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 \
     --file="$SQL_DIR/10_simulacao.sql" \
     --file="$SQL_DIR/10_evolucao.sql" \
     --file="$SQL_DIR/10_gestao.sql" \
-    --file="$SQL_DIR/11_vistas.sql" "${SEED_ARGS[@]}"; then
+    --file="$SQL_DIR/11_vistas.sql" ${SEED_ARGS[@]+"${SEED_ARGS[@]}"}; then
     printf 'Inicialização falhou. A base de dados %s foi conservada para diagnóstico.\n' "$DB_NAME" >&2
     exit 1
 fi

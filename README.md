@@ -149,7 +149,9 @@ FROM cinematica_hist h WHERE h.id_simulacao=1
 ORDER BY h.id_objecto,h.num_passo DESC;
 ```
 
-## Validação
+## Validação (repositório de desenvolvimento)
+
+Os ficheiros de teste e o script validar_bd.sh não fazem parte do ZIP de entrega. Os comandos seguintes destinam-se ao repositório completo.
 
 ```bash
 .venv/bin/python -m unittest discover -s tests/python -p "test_*.py" -v
