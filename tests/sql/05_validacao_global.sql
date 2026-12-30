@@ -3,11 +3,12 @@
 BEGIN;
 INSERT INTO tipo_objecto_movel(id,nome,velocidade_max,aceleracao_max,
     velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade)
-VALUES (-1,'__validacao_global',10,5,2,1,15,1,4);
+VALUES (-1,'__validacao_global',10,5,2,1,15,1,4),(-2,'__validacao_presa',10,5,2,1,15,1,4);
+UPDATE tipo_objecto_movel SET perseguidor=true WHERE id=-1;
 
 INSERT INTO objecto_movel(id,nome,g_figura,cor,id_tipo_objecto)
 SELECT i,'__validacao_' || i,
-    ST_GeomFromText('POLYGON((2 0,-1 1,-1 -1,2 0))',0),'#FF0000',-1
+    ST_GeomFromText('POLYGON((2 0,-1 1,-1 -1,2 0))',0),'#FF0000',CASE WHEN i=-1 THEN -1 ELSE -2 END
 FROM generate_series(-3,-1) i;
 
 INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)

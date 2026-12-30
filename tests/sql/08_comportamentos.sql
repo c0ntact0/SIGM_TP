@@ -14,6 +14,7 @@ DECLARE
     a t_aceleracao;
     pid integer;
     aid integer;
+    tipo_presa integer;
     eps double precision := 1e-10;
     figura geometry := ST_GeomFromText('POLYGON((2 0,-1 1,-1 -1,2 0))',0);
     v t_velocidade := ROW(ROW(0,0)::t_vector,0)::t_velocidade;
@@ -32,10 +33,14 @@ BEGIN
     INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,
         velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear)
     VALUES ('__comportamento',10,5,2,1,20,pi()/2,10,2,3) RETURNING * INTO t;
+    UPDATE tipo_objecto_movel SET perseguidor=true WHERE id=t.id;
+    INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,perseguidor)
+        SELECT nome || '_presa',velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,false
+        FROM tipo_objecto_movel WHERE id=t.id RETURNING id INTO tipo_presa;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
     VALUES ('__perseguidor',figura,'#FF0000',t.id) RETURNING id INTO pid;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
-    VALUES ('__alvo',figura,'#00FF00',t.id) RETURNING id INTO aid;
+    VALUES ('__alvo',figura,'#00FF00',tipo_presa) RETURNING id INTO aid;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
     VALUES (pid,ST_MakePoint(10000,10000),0,v,ac) RETURNING * INTO c;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)

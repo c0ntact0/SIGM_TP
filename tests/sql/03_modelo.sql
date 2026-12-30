@@ -6,6 +6,7 @@ DO $$
 DECLARE
     tt integer;
     tm integer;
+    tipo_presa integer;
     o1 integer;
     o2 integer;
     o3 integer;
@@ -26,6 +27,10 @@ BEGIN
         aceleracao_angular_max, distancia_visao, angulo_visao, distancia_proximidade
     ) VALUES (nome_teste, 10, 5, 2, 1, 15, (2*pi())::double precision, 4)
       RETURNING id INTO tm;
+    UPDATE tipo_objecto_movel SET perseguidor=true WHERE id=tm;
+    INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,perseguidor)
+        SELECT nome || '_presa',velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,false
+        FROM tipo_objecto_movel WHERE id=tm RETURNING id INTO tipo_presa;
     INSERT INTO terreno(g_terreno, id_tipo_terreno)
         VALUES (ST_MakeEnvelope(-10,-10,10,10,0), tt);
     INSERT INTO mobilidade_terreno(id_tipo_terreno,id_tipo_objecto)
@@ -37,7 +42,7 @@ BEGIN
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
         VALUES (nome_teste || '_1',figura,'#FF0000',tm) RETURNING id INTO o1;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
-        VALUES (nome_teste || '_2',figura,'#00FF00',tm) RETURNING id INTO o2;
+        VALUES (nome_teste || '_2',figura,'#00FF00',tipo_presa) RETURNING id INTO o2;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
         VALUES (nome_teste || '_3',figura,'#0000FF',tm) RETURNING id INTO o3;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)

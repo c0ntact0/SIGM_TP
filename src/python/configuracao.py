@@ -393,9 +393,9 @@ def mostrar_objectos(rows):
     if not rows:
         print("Não existem objetos móveis.")
         return
-    for id_objecto, nome, id_tipo, tipo, cor, presa, figura, estado, activo in rows:
+    for id_objecto, nome, id_tipo, tipo, cor, presa, figura, estado, activo, perseguidor in rows:
         print(f"\nID {id_objecto} — {nome}")
-        print(f"  Tipo: {tipo} (ID {id_tipo}) | Cor: {cor}")
+        print(f"  Tipo: {tipo} (ID {id_tipo}) | Cor: {cor} | Papel: {'Perseguidor' if perseguidor else 'Presa'}")
         print(f"  Presa ativa: {'Sim' if presa else 'Não'}")
         print(f"  Figura: {figura}")
         print(f"  Estado cinemático: {estado} | Ativo: {'Sim' if activo else 'Não'}")

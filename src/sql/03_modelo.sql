@@ -20,6 +20,7 @@ CREATE TABLE tipo_objecto_movel (
     distancia_proximidade double precision NOT NULL CHECK (distancia_proximidade >= 0 AND distancia_proximidade < 'Infinity'::double precision),
     aceleracao_vaguear double precision NOT NULL DEFAULT 0,
     velocidade_vaguear double precision NOT NULL DEFAULT 0,
+    perseguidor boolean NOT NULL DEFAULT false,
     CONSTRAINT ck_aceleracao_vaguear CHECK (aceleracao_vaguear >= 0 AND aceleracao_vaguear <= aceleracao_max),
     CONSTRAINT ck_velocidade_vaguear CHECK (velocidade_vaguear >= 0 AND velocidade_vaguear <= velocidade_max)
 );
