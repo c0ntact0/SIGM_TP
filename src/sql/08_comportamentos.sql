@@ -46,7 +46,7 @@ $$;
 -- acrescentar aceleração angular aleatória amortecida.
 CREATE OR REPLACE FUNCTION aceleracao_vaguear_aleatoria(c cinematica,
     t tipo_objecto_movel, factor double precision, tempo double precision)
-RETURNS t_aceleracao LANGUAGE plpgsql VOLATILE STRICT AS $
+RETURNS t_aceleracao LANGUAGE plpgsql VOLATILE STRICT AS $$
 DECLARE
     comando t_aceleracao := aceleracao_vaguear(c,t,factor,tempo);
     intensidade CONSTANT double precision := 0.3;
@@ -71,7 +71,7 @@ BEGIN
         t.aceleracao_angular_max);
     RETURN comando;
 END;
-$;
+$$;
 
 -- Comando linear dirigido para o destino; boost em unidades de aceleração.
 -- A orientação é controlada separadamente, após a mobilidade.
