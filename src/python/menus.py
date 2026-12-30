@@ -71,6 +71,9 @@ def main_menu(conn):
         elif choice == "3":
             from simulacao import menu_simulacao
             menu_simulacao(conn)
+        elif choice == "4":
+            from historico import menu_historico
+            menu_historico(conn)
         elif choice == "5":
             database_menu(conn)
         else:
