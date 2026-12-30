@@ -124,15 +124,28 @@ def menu_tipos_terreno(conn):
 OBJECT_TYPE_FIELDS = (
     ("velocidade_max", "Velocidade máxima (m/s)"),
     ("aceleracao_max", "Aceleração máxima (m/s²)"),
-    ("velocidade_angular_max", "Velocidade angular máxima (rad/s)"),
-    ("aceleracao_angular_max", "Aceleração angular máxima (rad/s²)"),
+    ("velocidade_angular_max", "Velocidade angular máxima (°/s)"),
+    ("aceleracao_angular_max", "Aceleração angular máxima (°/s²)"),
     ("distancia_visao", "Distância de visão (m)"),
-    ("angulo_visao", "Abertura total do campo de visão (rad)"),
+    ("angulo_visao", "Abertura total do campo de visão (°)"),
     ("distancia_proximidade", "Distância de proximidade (m)"),
     ("aceleracao_vaguear", "Aceleração nominal ao vaguear (m/s²)"),
     ("velocidade_vaguear", "Velocidade de cruzeiro ao vaguear (m/s)"),
 )
 OBJECT_TYPE_COLUMNS = ("nome",) + tuple(field[0] for field in OBJECT_TYPE_FIELDS)
+ANGULAR_FIELDS = {"velocidade_angular_max", "aceleracao_angular_max", "angulo_visao"}
+OBJECT_TYPE_PRESETS = {
+    "4": ("Perseguidor", 12., 6., 2., 2., 150., 2 * math.pi, 20., 3., 4.),
+    "5": ("Presa", 8., 4., 2., 2., 150., 2 * math.pi, 20., 2., 3.),
+}
+OBJECT_TYPE_OPTIONS = {
+    "1": "Listar",
+    "2": "Criar manualmente",
+    "3": "Alterar",
+    "4": "Criar perfil Perseguidor",
+    "5": "Criar perfil Presa",
+    "0": "Voltar",
+}
 
 
 def listar_tipos_objecto(conn):
@@ -187,13 +200,18 @@ def ler_tipo_objecto(row=None):
             0.0 if column in ("aceleracao_vaguear", "velocidade_vaguear") else None)
         maximo = None
         if column == "angulo_visao":
-            maximo = 2 * math.pi
+            maximo = 360.0
         elif column == "aceleracao_vaguear":
             maximo = values[2]
         elif column == "velocidade_vaguear":
             maximo = values[1]
-        prompt = label + (f" [{default}]" if default is not None else "") + ": "
-        values.append(ler_real(prompt, default=default, maximo=maximo))
+        angular = column in ANGULAR_FIELDS
+        display_default = math.degrees(default) if angular and default is not None else default
+        prompt = label + (f" [{display_default:.12g}]" if display_default is not None else "") + ": "
+        value = ler_real(prompt, default=display_default, maximo=maximo)
+        # Preservar exatamente o valor armazenado quando não é alterado.
+        values.append(default if angular and default is not None and value == display_default
+                      else math.radians(value) if angular else value)
     return tuple(values)
 
 
@@ -203,13 +221,15 @@ def mostrar_tipos_objecto(rows):
         return
     for row in rows:
         print(f"\nID {row[0]} — {row[1]}")
-        for (_, label), value in zip(OBJECT_TYPE_FIELDS, row[2:]):
-            print(f"  {label}: {value}")
+        for (column, label), value in zip(OBJECT_TYPE_FIELDS, row[2:]):
+            if column in ANGULAR_FIELDS:
+                value = math.degrees(value)
+            print(f"  {label}: {value:.12g}")
 
 
 def menu_tipos_objecto(conn):
     while True:
-        choice = choose("Tipos de objetos móveis", TERRAIN_OPTIONS)
+        choice = choose("Tipos de objetos móveis", OBJECT_TYPE_OPTIONS)
         if choice == "0":
             return
         try:
@@ -218,6 +238,11 @@ def menu_tipos_objecto(conn):
             elif choice == "2":
                 id_tipo = criar_tipo_objecto(conn, ler_tipo_objecto())
                 print(f"Tipo de objeto móvel criado: ID {id_tipo}.")
+            elif choice in OBJECT_TYPE_PRESETS:
+                values = OBJECT_TYPE_PRESETS[choice]
+                mostrar_tipos_objecto([("novo", *values)])
+                id_tipo = criar_tipo_objecto(conn, values)
+                print(f"Perfil {values[0]} criado: ID {id_tipo}.")
             else:
                 rows = listar_tipos_objecto(conn)
                 mostrar_tipos_objecto(rows)

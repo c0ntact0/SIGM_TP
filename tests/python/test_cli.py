@@ -1,5 +1,6 @@
 """Testes unitários sem ligação real ao PostgreSQL."""
 import io
+import math
 import os
 from pathlib import Path
 import sys
@@ -142,12 +143,36 @@ class TestCLI(unittest.TestCase):
         self.assertFalse(configuracao.alterar_tipo_objecto(conn, 2, values))
 
     def test_object_type_form(self):
-        with patch("builtins.input", side_effect=["Tipo B", "10", "5", "2", "1",
-                   "100", "7", "6", "100", "6", "2", "11", "3"]), redirect_stdout(io.StringIO()):
+        with patch("builtins.input", side_effect=["Tipo B", "10", "5", "90", "180",
+                   "100", "361", "360", "100", "6", "2", "11", "3"]), redirect_stdout(io.StringIO()):
             values = configuracao.ler_tipo_objecto()
-        self.assertEqual(values, ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.))
+        self.assertEqual(values, ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3.))
         with patch("builtins.input", side_effect=[""] * 10):
             self.assertEqual(configuracao.ler_tipo_objecto((2, *values)), values)
+
+    def test_object_type_presets(self):
+        conn = MagicMock()
+        p = configuracao.OBJECT_TYPE_PRESETS["4"]
+        a = configuracao.OBJECT_TYPE_PRESETS["5"]
+        self.assertGreater(p[1], a[1])
+        self.assertGreater(p[2], a[2])
+        for values in (p, a):
+            self.assertEqual(values[6], 2 * math.pi)
+            self.assertLessEqual(values[8], values[2])
+            self.assertLessEqual(values[9], values[1])
+        with patch("builtins.input", side_effect=["4", "5", "0"]), \
+             patch("configuracao.criar_tipo_objecto", return_value=2) as create, \
+             redirect_stdout(io.StringIO()):
+            configuracao.menu_tipos_objecto(conn)
+        self.assertEqual([call.args for call in create.call_args_list], [(conn, p), (conn, a)])
+
+    def test_object_type_display_degrees(self):
+        values = ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3.)
+        with redirect_stdout(io.StringIO()) as out:
+            configuracao.mostrar_tipos_objecto([(2, *values)])
+        self.assertIn("Velocidade angular máxima (°/s): 90", out.getvalue())
+        self.assertIn("Aceleração angular máxima (°/s²): 180", out.getvalue())
+        self.assertIn("Abertura total do campo de visão (°): 360", out.getvalue())
 
     def test_real_input(self):
         with patch("builtins.input", side_effect=["nan", "inf", "-1", "abc", "2.5"]), redirect_stdout(io.StringIO()):
