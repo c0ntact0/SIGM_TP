@@ -1,6 +1,7 @@
 -- Validar os cinco ficheiros de cenário sem conservar os dados de teste.
 BEGIN;
 DELETE FROM terreno;
+INSERT INTO tipo_terreno(nome,prioridade) VALUES ('Planicie',0),('Floresta',1),('Montanha',2),('Rio',3);
 \ir ../../cenarios/01_planicie.sql
 DO $$
 BEGIN
@@ -55,17 +56,21 @@ BEGIN
     IF (SELECT count(*) FROM terreno) <> 7
        OR (SELECT count(*) FROM (
            SELECT tt.nome FROM terreno t JOIN tipo_terreno tt ON tt.id=t.id_tipo_terreno
-           WHERE tt.nome IN ('planicie','floresta','montanha')
+           WHERE lower(tt.nome) IN ('planicie','floresta','montanha')
            GROUP BY tt.nome HAVING count(*)=2
        ) grupos) <> 3
        OR (SELECT count(*) FROM terreno t JOIN tipo_terreno tt ON tt.id=t.id_tipo_terreno
-           WHERE tt.nome='rio') <> 1
+           WHERE lower(tt.nome)='rio') <> 1
        OR NOT EXISTS (
            SELECT 1 FROM terreno a JOIN terreno b ON a.id<b.id
            WHERE a.id_tipo_terreno<>b.id_tipo_terreno
              AND ST_Area(ST_Intersection(a.g_terreno,b.g_terreno))>0
        ) THEN
         RAISE EXCEPTION 'Composição incorreta: 05_objetivo4';
+    END IF;
+    IF (SELECT count(*) FROM tipo_terreno WHERE lower(nome) IN ('planicie','floresta','montanha','rio')) <> 4
+       OR (SELECT count(*) FROM tipo_terreno WHERE nome IN ('Planicie','Floresta','Montanha','Rio')) <> 4 THEN
+        RAISE EXCEPTION 'Tipos de terreno não reutilizados';
     END IF;
     RAISE NOTICE 'Cenário 05_objetivo4: OK';
 END;

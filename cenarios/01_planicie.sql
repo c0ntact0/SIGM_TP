@@ -2,8 +2,8 @@
 -- Executado pelo CLI dentro de uma transação, após remover os terrenos anteriores.
 INSERT INTO tipo_terreno(nome,prioridade) VALUES
     ('planicie',0)
-ON CONFLICT (nome) DO UPDATE SET prioridade=EXCLUDED.prioridade;
+ON CONFLICT (lower(nome)) DO UPDATE SET prioridade=EXCLUDED.prioridade;
 
 INSERT INTO terreno(nome,g_terreno,id_tipo_terreno)
 SELECT 'Planície de base',ST_MakeEnvelope(0,0,100,70,0),id
-FROM tipo_terreno WHERE nome='planicie';
+FROM tipo_terreno WHERE lower(nome)='planicie';
