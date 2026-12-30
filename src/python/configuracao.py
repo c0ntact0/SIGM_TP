@@ -135,8 +135,8 @@ OBJECT_TYPE_FIELDS = (
 OBJECT_TYPE_COLUMNS = ("nome",) + tuple(field[0] for field in OBJECT_TYPE_FIELDS)
 ANGULAR_FIELDS = {"velocidade_angular_max", "aceleracao_angular_max", "angulo_visao"}
 OBJECT_TYPE_PRESETS = {
-    "4": ("Perseguidor", 12., 6., 2., 2., 150., 2 * math.pi, 20., 3., 4.),
-    "5": ("Presa", 8., 4., 2., 2., 150., 2 * math.pi, 20., 2., 3.),
+    "4": ("Perseguidor", 12., 6., 2., 2., 150., math.pi / 1.5, 20., 3., 4.),
+    "5": ("Presa", 8., 4., 2., 2., 150., math.pi / 1.5, 20., 2., 3.),
 }
 OBJECT_TYPE_OPTIONS = {
     "1": "Listar",
