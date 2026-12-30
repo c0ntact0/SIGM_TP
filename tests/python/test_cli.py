@@ -65,7 +65,7 @@ class TestCLI(unittest.TestCase):
 
     def test_navigation(self):
         conn = MagicMock()
-        with patch("builtins.input", side_effect=["1", "0", "2", "0", "3", "5", "1", "2", "0", "0"]), \
+        with patch("builtins.input", side_effect=["1", "0", "2", "0", "3", "0", "4", "5", "1", "2", "0", "0"]), \
              patch("menus.connection_info", return_value=("db", "aluno", "16", "3")) as info, \
              patch("menus.relation_counts", return_value=[("simulacao", 4)]) as counts, \
              redirect_stdout(io.StringIO()) as out:
