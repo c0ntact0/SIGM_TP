@@ -65,7 +65,7 @@ class TestCLI(unittest.TestCase):
 
     def test_navigation(self):
         conn = MagicMock()
-        with patch("builtins.input", side_effect=["1", "4", "0", "5", "1", "2", "0", "0"]), \
+        with patch("builtins.input", side_effect=["1", "5", "0", "5", "1", "2", "0", "0"]), \
              patch("menus.connection_info", return_value=("db", "aluno", "16", "3")) as info, \
              patch("menus.relation_counts", return_value=[("simulacao", 4)]) as counts, \
              redirect_stdout(io.StringIO()) as out:
@@ -256,6 +256,47 @@ class TestCLI(unittest.TestCase):
         self.assertEqual([call.args for call in quick.call_args_list],
                          [(conn, "4", "Perseguidor", "#FF0000"), (conn, "5", "Presa", "#00FF00")])
         update.assert_called_once_with(conn, 7, "Livre", 2, "#0000FF", True)
+
+    def test_mobility_queries(self):
+        conn = MagicMock()
+        cur = conn.cursor.return_value.__enter__.return_value
+        rows = [(1, "planicie", 2, "Presa", 1., False),
+                (2, "floresta", 2, "Presa", .5, True)]
+        cur.fetchall.return_value = rows
+        self.assertEqual(configuracao.listar_mobilidade(conn), rows)
+        self.assertIn("CROSS JOIN", cur.execute.call_args.args[0])
+        self.assertIn("LEFT JOIN", cur.execute.call_args.args[0])
+        configuracao.definir_mobilidade(conn, 2, 2, .75)
+        self.assertIn("ON CONFLICT (id_tipo_terreno, id_tipo_objecto)", cur.execute.call_args.args[0])
+        self.assertEqual(cur.execute.call_args.args[1], (2, 2, .75))
+
+    def test_mobility_menu(self):
+        conn = MagicMock()
+        rows = [(2, "floresta", 3, "Perseguidor", .5, True)]
+        with patch("builtins.input", side_effect=["1", "2", "-1", ".75", "2", "", "0"]), \
+             patch("configuracao.listar_mobilidade", return_value=rows), \
+             patch("configuracao.escolher_tipo_terreno", return_value=2), \
+             patch("configuracao.escolher_tipo_objecto", return_value=3), \
+             patch("configuracao.definir_mobilidade") as define, redirect_stdout(io.StringIO()):
+            configuracao.menu_mobilidade(conn)
+        self.assertEqual([call.args for call in define.call_args_list],
+                         [(conn, 2, 3, .75), (conn, 2, 3, .5)])
+
+    def test_mobility_cancel(self):
+        conn = MagicMock()
+        with patch("builtins.input", side_effect=["2", "2", "0"]), \
+             patch("configuracao.escolher_tipo_terreno", side_effect=[None, 2]), \
+             patch("configuracao.escolher_tipo_objecto", return_value=None), \
+             patch("configuracao.definir_mobilidade") as define:
+            configuracao.menu_mobilidade(conn)
+        define.assert_not_called()
+
+    def test_mobility_display(self):
+        with redirect_stdout(io.StringIO()) as out:
+            configuracao.mostrar_mobilidade([(1, "planicie", 2, "Presa", 1., False),
+                                             (2, "floresta", 2, "Presa", .5, True)])
+        self.assertIn("1 (por omissão)", out.getvalue())
+        self.assertIn("0.5 (definido)", out.getvalue())
 
     def test_relation_counts(self):
         conn = MagicMock()

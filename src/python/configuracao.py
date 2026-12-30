@@ -454,6 +454,95 @@ def menu_objectos(conn):
                 raise
 
 
+MOBILITY_OPTIONS = {
+    "1": "Listar fatores de mobilidade",
+    "2": "Definir ou alterar fator",
+    "0": "Voltar",
+}
+
+
+def listar_mobilidade(conn):
+    """Inclui combinações sem registo explícito, cujo fator efetivo é 1."""
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT tt.id, tt.nome, tm.id, tm.nome,
+                   COALESCE(m.factor_mobilidade, 1.0), m.id_tipo_terreno IS NOT NULL
+            FROM tipo_terreno tt
+            CROSS JOIN tipo_objecto_movel tm
+            LEFT JOIN mobilidade_terreno m
+              ON m.id_tipo_terreno = tt.id AND m.id_tipo_objecto = tm.id
+            ORDER BY tt.id, tm.id
+        """)
+        return cur.fetchall()
+
+
+def definir_mobilidade(conn, id_terreno, id_tipo, factor):
+    with conn.cursor() as cur:
+        cur.execute("""
+            INSERT INTO mobilidade_terreno
+                (id_tipo_terreno, id_tipo_objecto, factor_mobilidade)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (id_tipo_terreno, id_tipo_objecto)
+            DO UPDATE SET factor_mobilidade = EXCLUDED.factor_mobilidade
+        """, (id_terreno, id_tipo, factor))
+
+
+def mostrar_mobilidade(rows):
+    if not rows:
+        print("Cria primeiro tipos de terreno e de objetos móveis.")
+        return
+    for id_terreno, terreno, id_tipo, tipo, factor, explicito in rows:
+        origem = "definido" if explicito else "por omissão"
+        print(f"{terreno} (ID {id_terreno}) | {tipo} (ID {id_tipo}) | {factor:.12g} ({origem})")
+
+
+def escolher_tipo_terreno(conn):
+    rows = listar_tipos_terreno(conn)
+    if not rows:
+        print("Cria primeiro um tipo de terreno.")
+        return None
+    mostrar_tipos_terreno(rows)
+    ids = {row[0] for row in rows}
+    while True:
+        raw = input("ID do tipo de terreno (c para cancelar): ").strip()
+        if raw.lower() == "c":
+            return None
+        try:
+            value = int(raw)
+            if value in ids:
+                return value
+        except ValueError:
+            pass
+        print("ID de tipo de terreno inválido.")
+
+
+def menu_mobilidade(conn):
+    while True:
+        choice = choose("Fatores de mobilidade", MOBILITY_OPTIONS)
+        if choice == "0":
+            return
+        try:
+            if choice == "1":
+                mostrar_mobilidade(listar_mobilidade(conn))
+            else:
+                id_terreno = escolher_tipo_terreno(conn)
+                if id_terreno is None:
+                    continue
+                id_tipo = escolher_tipo_objecto(conn)
+                if id_tipo is None:
+                    continue
+                rows = listar_mobilidade(conn)
+                current = next((r[4] for r in rows
+                                if r[0] == id_terreno and r[2] == id_tipo), 1.0)
+                factor = ler_real(f"Fator de mobilidade [{current:.12g}]: ", default=current)
+                definir_mobilidade(conn, id_terreno, id_tipo, factor)
+                print("Fator de mobilidade definido.")
+        except psycopg.Error as exc:
+            print(f"Erro PostgreSQL: {exc.diag.message_primary or str(exc)}")
+            if conn.closed or conn.broken:
+                raise
+
+
 def menu_configuracao(conn):
     while True:
         choice = choose("Configuração", CONFIG_OPTIONS)
@@ -465,5 +554,7 @@ def menu_configuracao(conn):
             menu_tipos_objecto(conn)
         elif choice == "3":
             menu_objectos(conn)
+        elif choice == "4":
+            menu_mobilidade(conn)
         else:
             print(f"{CONFIG_OPTIONS[choice]}: funcionalidade por implementar.")
