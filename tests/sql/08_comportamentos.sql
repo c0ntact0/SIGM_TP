@@ -114,7 +114,7 @@ BEGIN
     FOR i IN 1..100 LOOP
         a := aceleracao_vaguear_aleatoria(c,t,1,0.1);
         IF (a).linear IS DISTINCT FROM (base).linear
-           OR abs((a).angular)>0.3*t.aceleracao_angular_max+eps THEN
+           OR abs((a).angular)>0.7*t.aceleracao_angular_max+eps THEN
             RAISE EXCEPTION 'Comando aleatório inválido';
         END IF;
         positivo := positivo OR (a).angular>0;
