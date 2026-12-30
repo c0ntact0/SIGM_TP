@@ -3,9 +3,11 @@ Grupo SIGM_14
 Ferramenta de IA generativa: ChatGPT
 
 Seleção dos prompts com contributo significativo para o desenvolvimento
-do trabalho, organizada por objetivo ou componente. São apresentados
-excertos das instruções efetivamente utilizadas, omitindo interações
-operacionais, repetições e detalhes sem relevância para a solução.
+do trabalho, organizada por objetivo ou componente. São apresentados excertos literais entre aspas, com quebras de linha
+adaptadas à leitura. Quando o texto original não está disponível,
+as instruções recuperadas são identificadas como sínteses, não como
+transcrições. Excluem-se erros, depuração, operações Git, resultados
+de testes e confirmações de fases.
 
 ======================================================================
 ARQUITETURA E ORGANIZAÇÃO DO SISTEMA
@@ -57,3 +59,104 @@ representação é mesmo um ponto, não existe outra representação como
 no caso atual, em que o objeto móvel será representado por um
 poligono."
 
+
+
+======================================================================
+MODELO RELACIONAL, CINEMÁTICA E MOBILIDADE
+======================================================================
+
+[Síntese de instruções de desenvolvimento]
+Manter a cinemática atual e o histórico como entidades distintas,
+com posição pontual, figura original poligonal e tipos compostos
+para as componentes lineares e angulares. O instante pertence ao
+histórico. Aplicar a notação e as regras de transformação EA para
+relacional dos materiais da unidade curricular.
+
+[Síntese de instruções de desenvolvimento]
+Associar os tipos de terreno aos tipos de objeto móvel através de
+um fator multiplicativo de mobilidade não negativo, com valor
+unitário por omissão. Considerar limites cinemáticos lineares e
+angulares e a influência dos terrenos sobre o movimento.
+
+======================================================================
+COMPORTAMENTOS, PERCEÇÃO E CONTROLO ANGULAR
+======================================================================
+
+[Síntese de instrução de 29 de dezembro]
+Evitar inicialmente um vaguear totalmente aleatório, permitindo
+controlar o movimento por parâmetros de aceleração e velocidade.
+A alternativa discutida e aceite utiliza aceleração nominal de
+vaguear e velocidade de cruzeiro.
+
+[Síntese de instrução de 30 de dezembro]
+Introduzir mudanças aleatórias de direção no estado vaguear,
+limitadas à aceleração angular e com amortecimento, sem alterar
+o modelo de dados nem os comportamentos de perseguição e fuga.
+Não implementar a remoção definitiva dos objetos.
+
+======================================================================
+MOTOR DE SIMULAÇÃO, FRONTEIRAS E CAPTURA
+======================================================================
+
+[Síntese de instrução de 29 de dezembro]
+A captura deve retirar logicamente tanto o perseguidor como a
+presa da execução. A simulação termina por decisão do utilizador
+ou quando não existem objetos ativos. Não é necessário implementar
+um labirinto.
+
+[Síntese de instrução de 29 de dezembro]
+Considerar a posição dos objetos entre passos e o movimento
+relativo na deteção de captura, evitando que os objetos se
+ultrapassem sem que o contacto seja detetado.
+
+======================================================================
+INTERFACE PYTHON E CONFIGURAÇÃO
+======================================================================
+
+"Espera, mudei de opinião, vamos manter as associações restritas
+ao objeto móvel e não ao tipo de objeto móvel, como estava antes."
+
+"Não vamos ser extremamente minuciosos em relação à alteração de
+dados pelo utilizador. Isso vai para além do que é pedido no
+enunciado e cria mais complexidade e consumo de tempo que eu não
+tenho. Isto é apenas um trabalho académico de uma cadeira e não
+merece esse tipo de detalhe. Vamos concentrar-nos na funcionalidade
+do projeto e não em detalhes que não comprometem a sua
+funcionalidade no âmbito em que está a ser realizado."
+
+======================================================================
+VISUALIZAÇÃO E DOCUMENTAÇÃO
+======================================================================
+
+"A partir de agora refere-te a mim no relatório como aluno, e não
+como utilizador. Não é necessário gerares novo relatório agora.
+NO final vou precisar que atualizes o README.md com o conteúdo
+mais importante deste chat, para servir de referência de estudo.
+Podes usar o 'pages' do GitHub para criar os diagramas estáticos
+e interativos que criaste no chat."
+
+======================================================================
+INSTALAÇÃO, DEMONSTRAÇÃO E ENTREGA
+======================================================================
+
+"deve ser criado um script sql para criar um ambiente por defeito
+já com tipos de terrenos, tipos de objetos móveis, objetos móveis,
+associações, factores de movimento, etc, para que não seja
+necessário criar isso à mão na aplicação. A base de dados deve ser
+criada com o nome sigm_tp e o script de arranque deve usar essa
+base de dados. tudo o que é necessário para montar o ambiente,
+inclusive o venv python de estar automatizado no ficheiro
+criar_db.sh e/ou no ficheiro run_tp.sh. Todo os ficheiros relevantes
+do trabalho devem ser encapsulados num zip, o ideal é isso ser
+feito com um bash entrega.sh que crie o ficheiro zip SIGM_14_ft.zip
+(esta é a nomenclatura que está no Moodle). Os ficheiros de teste
+e validação não são incluidos no zip, se for necessário eu mostro
+esses ficheiros ao docente na discussão."
+
+"antes de evançar com isto, os ficheiros README.md e entrega.sh
+não devem constar do zip"
+
+"o relatório deve conter as instruções de como instalar e correr
+a simulação. O ficheiro QGZ não deve fazer parte do zip, apenas os
+ficheiros QML e as instruções de que vistas devem ser importadas
+de constar do relatório."
