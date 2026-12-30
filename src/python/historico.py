@@ -86,7 +86,7 @@ def menu_historico(conn):
             mostrar_simulacoes(rows)
             if choice == "1" or not rows:
                 continue
-            id_sim = escolher_id(rows, "ID da simulação: ")
+            id_sim = escolher_id(rows, "ID da simulação")
             if id_sim is None:
                 continue
             if choice == "2":
