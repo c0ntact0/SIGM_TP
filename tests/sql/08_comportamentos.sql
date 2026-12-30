@@ -12,6 +12,9 @@ DECLARE
     i integer;
     r cinematica;
     a t_aceleracao;
+    base t_aceleracao;
+    positivo boolean;
+    negativo boolean;
     pid integer;
     aid integer;
     eps double precision := 1e-10;
@@ -101,6 +104,57 @@ BEGIN
         RAISE EXCEPTION 'Falha na correção vetorial';
     END IF;
     RAISE NOTICE 'Vaguear determinístico, cruzeiro e travagem: OK';
+
+    -- Semente apenas no teste, não no motor. Verificar propriedades,
+    -- sem depender de valores específicos do gerador pseudoaleatório.
+    PERFORM setseed(0.42);
+    positivo := false;
+    negativo := false;
+    base := aceleracao_vaguear(c,t,1,0.1);
+    FOR i IN 1..100 LOOP
+        a := aceleracao_vaguear_aleatoria(c,t,1,0.1);
+        IF (a).linear IS DISTINCT FROM (base).linear
+           OR abs((a).angular)>0.3*t.aceleracao_angular_max+eps THEN
+            RAISE EXCEPTION 'Comando aleatório inválido';
+        END IF;
+        positivo := positivo OR (a).angular>0;
+        negativo := negativo OR (a).angular<0;
+    END LOOP;
+    IF NOT (positivo AND negativo) THEN
+        RAISE EXCEPTION 'Ausência de variação angular nos dois sentidos';
+    END IF;
+
+    teste := c;
+    teste.velocidade := ROW(ROW(3,0)::t_vector,2)::t_velocidade;
+    a := aceleracao_vaguear_aleatoria(teste,t,1,0.1);
+    IF (a).angular>=0 THEN RAISE EXCEPTION 'Falha no amortecimento positivo'; END IF;
+    teste.velocidade := ROW(ROW(3,0)::t_vector,-2)::t_velocidade;
+    a := aceleracao_vaguear_aleatoria(teste,t,1,0.1);
+    IF (a).angular<=0 THEN RAISE EXCEPTION 'Falha no amortecimento negativo'; END IF;
+    IF aceleracao_vaguear_aleatoria(teste,t,0,0.1)
+       IS DISTINCT FROM aceleracao_vaguear(teste,t,0,0.1) THEN
+        RAISE EXCEPTION 'Aleatoriedade com mobilidade zero';
+    END IF;
+
+    FOREACH dt IN ARRAY ARRAY[0.05,0.1,0.5,1.0]::double precision[] LOOP
+        teste := c;
+        FOR i IN 1..200 LOOP
+            anterior := teste;
+            a := aceleracao_vaguear_aleatoria(teste,t,1,dt);
+            teste := novo_cinematica_mobilidade(teste,t,a,1,dt);
+            IF teste IS NULL OR abs((teste.velocidade).angular)>t.velocidade_angular_max+eps
+               OR abs((teste.aceleracao).angular)>t.aceleracao_angular_max+eps
+               OR norma((teste.velocidade).linear)>t.velocidade_vaguear+eps
+               OR desvio_angular(teste.orientacao,
+                   novo_orientacao(anterior.orientacao,anterior.velocidade,dt))>eps THEN
+                RAISE EXCEPTION 'Limites ou integração de vaguear aleatório: dt %, passo %',dt,i;
+            END IF;
+        END LOOP;
+        IF desvio_angular(teste.orientacao,c.orientacao)<=eps THEN
+            RAISE EXCEPTION 'Ausência de alteração de orientação: dt %',dt;
+        END IF;
+    END LOOP;
+    RAISE NOTICE 'Vaguear aleatório, amortecimento e limites: OK';
     a := aceleracao_dirigida(c,t,ROW(3,4)::t_vector,4,0.1);
     IF a IS NULL OR abs(((a).linear).x-2.4)>eps OR abs(((a).linear).y-3.2)>eps
        OR (a).angular IS DISTINCT FROM 0::double precision THEN
@@ -149,7 +203,9 @@ BEGIN
     RAISE NOTICE 'Comando linear, convergência angular discreta e limites: OK';
 
     r := novo_cinematica_comportamento(c,0.1);
-    IF r.estado IS DISTINCT FROM 'vaguear'::t_estado THEN RAISE EXCEPTION 'Falha sem associação'; END IF;
+    IF r.estado IS DISTINCT FROM 'vaguear'::t_estado OR (r.aceleracao).angular=0 THEN
+        RAISE EXCEPTION 'Falha no vaguear aleatório sem associação';
+    END IF;
     INSERT INTO perseguir(id_perseguidor,id_alvo,boost_perseguicao,boost_fuga)
     VALUES (pid,aid,4,8);
     r := novo_cinematica_comportamento(c,0.1);

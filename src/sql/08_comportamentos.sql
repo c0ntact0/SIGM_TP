@@ -42,6 +42,37 @@ BEGIN
 END;
 $$;
 
+-- Variante estocástica: preservar o comando linear de cruzeiro e
+-- acrescentar aceleração angular aleatória amortecida.
+CREATE OR REPLACE FUNCTION aceleracao_vaguear_aleatoria(c cinematica,
+    t tipo_objecto_movel, factor double precision, tempo double precision)
+RETURNS t_aceleracao LANGUAGE plpgsql VOLATILE STRICT AS $
+DECLARE
+    comando t_aceleracao := aceleracao_vaguear(c,t,factor,tempo);
+    intensidade CONSTANT double precision := 0.3;
+    amortecimento CONSTANT double precision := 0.5;
+    referencia CONSTANT double precision := 0.1;
+    amplitude double precision;
+    k double precision;
+BEGIN
+    -- Sem cruzeiro ou capacidade angular, manter a travagem anterior.
+    IF factor=0 OR t.velocidade_vaguear=0 OR t.velocidade_max=0
+        OR t.aceleracao_vaguear=0 OR t.aceleracao_max=0
+        OR t.velocidade_angular_max=0 OR t.aceleracao_angular_max=0 THEN
+        RETURN comando;
+    END IF;
+    -- Escala aproximada de difusão: Var(delta omega) proporcional a dt,
+    -- limitada para passos muito pequenos. Evitar inversão por amortecimento.
+    amplitude := t.aceleracao_angular_max *
+        least(1::double precision,intensidade*sqrt(referencia/tempo));
+    k := least(amortecimento,1/tempo);
+    comando.angular := limitar_escalar(
+        amplitude*(2*random()-1)-k*(c.velocidade).angular,
+        t.aceleracao_angular_max);
+    RETURN comando;
+END;
+$;
+
 -- Comando linear dirigido para o destino; boost em unidades de aceleração.
 -- A orientação é controlada separadamente, após a mobilidade.
 CREATE OR REPLACE FUNCTION aceleracao_dirigida(c cinematica, t tipo_objecto_movel,
@@ -101,7 +132,7 @@ $$;
 -- Avalia o comportamento a partir dos estados atuais.
 -- Não altera a associação perseguir, nem grava o estado candidato.
 CREATE OR REPLACE FUNCTION novo_cinematica_comportamento(c cinematica, tempo double precision)
-RETURNS cinematica LANGUAGE plpgsql STABLE STRICT AS $$
+RETURNS cinematica LANGUAGE plpgsql VOLATILE STRICT AS $$
 DECLARE
     t tipo_objecto_movel;
     activa boolean;
@@ -139,7 +170,7 @@ BEGIN
             direccao := vector_entre_pontos(outro.g_posicao,c.g_posicao);
             comando := aceleracao_dirigida(c,t,direccao,rel.boost_fuga,tempo);
         ELSE
-            comando := aceleracao_vaguear(c,t,factor,tempo);
+            comando := aceleracao_vaguear_aleatoria(c,t,factor,tempo);
     END CASE;
     candidato := novo_cinematica_mobilidade(candidato,t,comando,factor,tempo);
     IF candidato.estado IN ('perseguicao','fuga') THEN
