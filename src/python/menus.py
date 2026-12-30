@@ -65,6 +65,9 @@ def main_menu(conn):
         if choice == "1":
             from configuracao import menu_configuracao
             menu_configuracao(conn)
+        elif choice == "2":
+            from cenarios import menu_cenarios
+            menu_cenarios(conn)
         elif choice == "5":
             database_menu(conn)
         else:
