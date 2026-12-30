@@ -1,5 +1,6 @@
 """Configuração da aplicação SIGM."""
 import os
+from entrada import ler_input
 
 DEFAULT_DATABASE = "sigm_tp"
 DEFAULT_TIME_STEP = 0.1
@@ -20,8 +21,8 @@ def configure_connection():
     options = connection_options()
     default_user = os.environ.get("PGUSER")
     print("\n=== Configuração da ligação PostgreSQL ===")
-    database = input(f"Base de dados [{options['dbname']}]: ").strip()
-    user = input(f"Utilizador [{default_user or 'predefinido pelo PostgreSQL'}]: ").strip()
+    database = ler_input(f"Base de dados [{options['dbname']}]: ").strip()
+    user = ler_input(f"Utilizador [{default_user or 'predefinido pelo PostgreSQL'}]: ").strip()
     if database:
         options["dbname"] = database
     if user:

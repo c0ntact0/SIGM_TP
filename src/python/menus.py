@@ -1,5 +1,6 @@
 """Menus de terminal, independentes da lógica da base de dados."""
 import psycopg
+from entrada import ler_input, OperacaoCancelada
 from database import connection_info, relation_counts
 
 MAIN_OPTIONS = {
@@ -23,7 +24,13 @@ def choose(title, options):
         print(f"\n=== {title} ===")
         for key, label in options.items():
             print(f"{key}. {label}")
-        choice = input("Opção: ").strip()
+        try:
+            choice = ler_input("Opção: ")
+        except OperacaoCancelada:
+            if title != "SIGM — Simulação de objetos móveis":
+                return "0"
+            print("Já estás no menu principal.")
+            continue
         if choice in options:
             return choice
         print("Opção inválida.")

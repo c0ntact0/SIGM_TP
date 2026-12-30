@@ -4,15 +4,23 @@ import psycopg
 from config import configure_connection
 from database import connect, connection_info
 from menus import main_menu
+from entrada import OperacaoCancelada, SairAplicacao
 
 
 def main():
     try:
-        with connect(configure_connection()) as conn:
+        print(r"Comandos: \c cancelar | \q ou \s sair")
+        while True:
+            try:
+                options = configure_connection()
+                break
+            except OperacaoCancelada:
+                print("Configuração da ligação cancelada; introduz novamente os dados.")
+        with connect(options) as conn:
             db, user, _, _ = connection_info(conn)
             print(f"SIGM_TP | Base de dados: {db} | Utilizador: {user}")
             main_menu(conn)
-    except (KeyboardInterrupt, EOFError):
+    except (KeyboardInterrupt, EOFError, SairAplicacao):
         print("\nAplicação terminada.")
         return 0
     except psycopg.Error as exc:
