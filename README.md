@@ -20,18 +20,16 @@ O motor, a geometria e a integridade residem na base de dados. Python coordena o
 
 ## Instalação de raiz
 
-Pré-requisitos: PostgreSQL com PostGIS instalado no servidor, cliente psql/createdb, Bash, Python 3 com venv, QGIS. O utilizador PostgreSQL deve poder criar a base e instalar as extensões necessárias. Configurar PGHOST, PGPORT, PGUSER e autenticação conforme o ambiente.
+Pré-requisitos: PostgreSQL com PostGIS instalado no servidor, cliente psql/createdb, Bash, Python 3 com venv e pip, QGIS. Para gerar a entrega: zip e unzip. O utilizador PostgreSQL deve poder criar a base e instalar as extensões necessárias. Configurar PGHOST, PGPORT, PGUSER e autenticação conforme o ambiente.
 
 ```bash
 git clone https://github.com/c0ntact0/SIGM_TP.git
 cd SIGM_TP
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-PGUSER=postgres bash src/bash/criar_bd.sh sigm_tp_demo
-PGUSER=postgres PGDATABASE=sigm_tp_demo bash src/bash/run_tp.sh
+bash src/bash/criar_bd.sh
+bash src/bash/run_tp.sh
 ```
 
-O script de criação recusa bases existentes. Uma instalação nova já inclui todas as migrações; não as reaplicar. Para atualizar bases antigas, consultar src/sql/migrations/ por ordem e resolver previamente duplicados de nomes de tipos. A migração 008 exige que não existam nomes de terreno iguais ignorando maiúsculas.
+A base de dados predefinida é sigm_tp e o utilizador PostgreSQL predefinido é postgres. O script de criação instala o modelo e carrega src/sql/12_ambiente_default.sql na mesma transação: cenário 05, dois tipos de objetos, cinco objetos, oito fatores de mobilidade e dois pares. Não cria simulações nem históricos. O script de arranque cria .venv se necessário e instala as dependências de requirements.txt automaticamente (a primeira instalação pode necessitar de Internet). O script de criação recusa bases existentes. Uma instalação nova já inclui todas as migrações; não as reaplicar. Para atualizar bases antigas, consultar src/sql/migrations/ por ordem e resolver previamente duplicados de nomes de tipos. A migração 008 exige que não existam nomes de terreno iguais ignorando maiúsculas.
 
 ## Utilização
 
@@ -52,11 +50,11 @@ Comandos durante formulários: `\c` cancela, `\q` ou `\s` sai. Durante a simula�
 | Montanha | 0.3 | 0.5 |
 | Rio | 0.2 | 0.4 |
 
-Criar Gato → Rato (passivo), Raposa → Coelho (ativo) e um objeto Livre. Usar cores distintas. Executar separadamente o objeto livre, o par passivo e o par ativo. A captura depende das condições iniciais e da evolução, não tem prazo fixo.
+O ambiente predefinido já inclui Gato → Rato (passivo), Raposa → Coelho (ativo) e um objeto Livre, com cores distintas. Executar separadamente o objeto livre, o par passivo e o par ativo. A captura depende das condições iniciais e da evolução, não tem prazo fixo.
 
 ### QGIS
 
-Abrir qgis/SIGM_TP.qgz e ajustar a ligação das quatro camadas à base de demonstração. Usar espaço cartesiano sem CRS terrestre (SRID 0). Ordem superior para inferior: objetos, trajetórias, espaço, terrenos. Aplicar os estilos QML fornecidos; cor dos objetos e trajetórias pelo atributo cor, terrenos pelo tipo, desenho dos terrenos por prioridade crescente e ID decrescente. Atualização sugerida: 0.5 s para objetos/trajetórias e 1 s para espaço/terrenos, com recarregamento de dados.
+Abrir qgis/SIGM_TP.qgz e ajustar a ligação das quatro camadas à base sigm_tp e às credenciais do PostgreSQL local. Usar espaço cartesiano sem CRS terrestre (SRID 0). Ordem superior para inferior: objetos, trajetórias, espaço, terrenos. Aplicar os estilos QML fornecidos; cor dos objetos e trajetórias pelo atributo cor, terrenos pelo tipo, desenho dos terrenos por prioridade crescente e ID decrescente. Atualização sugerida: 0.5 s para objetos/trajetórias e 1 s para espaço/terrenos, com recarregamento de dados.
 
 As vistas apresentam a última execução e os terrenos atuais; não constituem reprodução histórica completa. Os segmentos de trajetória ligam amostras e podem não reproduzir todas as reflexões intermédias.
 
@@ -158,7 +156,7 @@ ORDER BY h.id_objecto,h.num_passo DESC;
 PGUSER=postgres bash src/bash/validar_bd.sh sigm_tp_validacao_final
 ```
 
-Resultado validado pelo aluno: 64 testes Python e validação global SQL (21 ficheiros SQL e teste de concorrência), instalação de raiz, cenário objetivo 4 e integração QGIS. Usar um nome novo com prefixo sigm_tp_validacao em cada execução. A base de teste é conservada; não a usar como base de demonstração.
+Resultado validado pelo aluno: 64 testes Python e validação global SQL (21 ficheiros SQL e teste de concorrência), instalação de raiz, cenário objetivo 4 e integração QGIS. O script de validação instala o modelo com --vazio, sem os dados predefinidos. Usar um nome novo com prefixo sigm_tp_validacao em cada execução. A base de teste é conservada; não a usar como base de demonstração.
 
 | Objetivo | Evidência |
 |---|---|
@@ -171,6 +169,16 @@ Resultado validado pelo aluno: 64 testes Python e validação global SQL (21 fic
 | 7 | Perseguição e fuga de presa ativa |
 
 Limitações assumidas: sem oclusão, sem reprodução histórica integral de cenários, sem garantia de tempo real, sem medição de desempenho. O modelo é académico, não um simulador físico de terreno.
+
+## Preparação da entrega
+
+Depois de atualizar e rever relatorio/relatorio.pdf, executar:
+
+```bash
+bash entrega.sh
+```
+
+O script cria SIGM_14_ft.zip na raiz, com código, dados iniciais, cenários, QGIS, relatório, README, prompts e página de estudo. Não inclui tests/, validar_bd.sh, .venv, .git, caches ou ficheiros ZIP anteriores. O PDF deve ser regenerado antes da entrega se o Markdown tiver sido alterado; a verificação de datas é apenas uma proteção auxiliar. O arquivo é verificado antes de substituir uma entrega anterior. Os testes permanecem no repositório, para a discussão.
 
 ## Estrutura e IA generativa
 

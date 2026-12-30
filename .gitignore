@@ -32,3 +32,7 @@ __pycache__/
 
 # VS Code - histórico local
 .history/
+
+# Entrega gerada localmente
+/SIGM_14_ft.zip
+/.entrega.*/
