@@ -3,7 +3,6 @@ BEGIN;
 DO $$
 DECLARE
     t1 integer;
-    tipo_presa integer;
     t2 integer;
     o1 integer;
     o2 integer;
@@ -22,18 +21,14 @@ BEGIN
     INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,
         velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade)
     VALUES ('__integridade_2',4,4,1,0,10,1,2) RETURNING id INTO t2;
-    UPDATE tipo_objecto_movel SET perseguidor=true WHERE id=t1;
-    INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,perseguidor)
-        SELECT nome || '_presa',velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,false
-        FROM tipo_objecto_movel WHERE id=t1 RETURNING id INTO tipo_presa;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
         VALUES ('__o1',figura,'#FF0000',t1) RETURNING id INTO o1;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
-        VALUES ('__o2',figura,'#00FF00',tipo_presa) RETURNING id INTO o2;
+        VALUES ('__o2',figura,'#00FF00',t1) RETURNING id INTO o2;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
         VALUES ('__o3',figura,'#0000FF',t1) RETURNING id INTO o3;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
-        VALUES ('__o4',figura,'#FFFF00',tipo_presa) RETURNING id INTO o4;
+        VALUES ('__o4',figura,'#FFFF00',t1) RETURNING id INTO o4;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)
         SELECT id,ST_MakePoint(0,0),0,v,a FROM objecto_movel WHERE id IN (o1,o2,o3,o4);
     SET CONSTRAINTS ct_objecto_cinematica, ct_cinematica_objecto IMMEDIATE;
@@ -68,22 +63,9 @@ BEGIN
         RAISE NOTICE '%: OK',teste.nome;
     END LOOP;
 
-    BEGIN
-        UPDATE perseguir SET id_perseguidor=o2,id_alvo=o1 WHERE id_perseguidor=o1;
-        RAISE EXCEPTION 'Inversão indevida aceite';
-    EXCEPTION WHEN check_violation THEN NULL;
-    END;
-    BEGIN
-        UPDATE tipo_objecto_movel SET perseguidor=false WHERE id=t1;
-        RAISE EXCEPTION 'Alteração de papel indevida aceite';
-    EXCEPTION WHEN check_violation THEN NULL;
-    END;
-    BEGIN
-        UPDATE objecto_movel SET id_tipo_objecto=tipo_presa WHERE id=o1;
-        RAISE EXCEPTION 'Reclassificação indevida aceite';
-    EXCEPTION WHEN check_violation THEN NULL;
-    END;
-    RAISE NOTICE 'Classificação dos papéis: OK';
+    -- A atualização da própria associação para a direção inversa é válida.
+    UPDATE perseguir SET id_perseguidor=o2,id_alvo=o1 WHERE id_perseguidor=o1;
+    RAISE NOTICE 'Inversão de papéis sem conflito: OK';
 
     erro := NULL;
     BEGIN

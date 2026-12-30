@@ -17,7 +17,7 @@ for cmd in createdb psql; do
     }
 done
 
-for file in 00_extensoes.sql 01_tipos.sql 02_operadores.sql 03_modelo.sql 04_integridade.sql 04_papeis.sql 04_espaco.sql 04_configuracao.sql 05_cinematica.sql 05_limites.sql 06_mobilidade.sql 07_percepcao.sql 08_comportamentos.sql 09_fronteiras.sql 09_captura_continua.sql 10_simulacao.sql 10_evolucao.sql 10_gestao.sql 11_vistas.sql; do
+for file in 00_extensoes.sql 01_tipos.sql 02_operadores.sql 03_modelo.sql 04_integridade.sql 04_espaco.sql 04_configuracao.sql 05_cinematica.sql 05_limites.sql 06_mobilidade.sql 07_percepcao.sql 08_comportamentos.sql 09_fronteiras.sql 09_captura_continua.sql 10_simulacao.sql 10_evolucao.sql 10_gestao.sql 11_vistas.sql; do
     [[ -r "$SQL_DIR/$file" ]] || {
         printf 'Ficheiro SQL não encontrado: %s\n' "$SQL_DIR/$file" >&2
         exit 1
@@ -34,7 +34,6 @@ if ! psql -X --dbname="$DB_NAME" --set=ON_ERROR_STOP=1 \
     --file="$SQL_DIR/02_operadores.sql" \
     --file="$SQL_DIR/03_modelo.sql" \
     --file="$SQL_DIR/04_integridade.sql" \
-    --file="$SQL_DIR/04_papeis.sql" \
     --file="$SQL_DIR/04_espaco.sql" \
     --file="$SQL_DIR/04_configuracao.sql" \
     --file="$SQL_DIR/05_cinematica.sql" \

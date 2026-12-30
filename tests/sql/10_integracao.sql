@@ -7,7 +7,6 @@ DECLARE
     planicie integer;
     floresta integer;
     tm integer;
-    tipo_presa integer;
     p integer;
     a integer;
     livre integer;
@@ -26,15 +25,11 @@ BEGIN
         velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,
         distancia_proximidade,aceleracao_vaguear,velocidade_vaguear)
     VALUES ('__integrado',10,5,2,1,100,2*pi(),100,2,3) RETURNING id INTO tm;
-    UPDATE tipo_objecto_movel SET perseguidor=true WHERE id=tm;
-    INSERT INTO tipo_objecto_movel(nome,velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,perseguidor)
-        SELECT nome || '_presa',velocidade_max,aceleracao_max,velocidade_angular_max,aceleracao_angular_max,distancia_visao,angulo_visao,distancia_proximidade,aceleracao_vaguear,velocidade_vaguear,false
-        FROM tipo_objecto_movel WHERE id=tm RETURNING id INTO tipo_presa;
-    INSERT INTO mobilidade_terreno VALUES (planicie,tm,1),(floresta,tm,0.5),(planicie,tipo_presa,1),(floresta,tipo_presa,0.5);
+    INSERT INTO mobilidade_terreno VALUES (planicie,tm,1),(floresta,tm,0.5);
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
     VALUES ('__integrado_p',figura,'#FF0000',tm) RETURNING id INTO p;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto,presa_activa)
-    VALUES ('__integrado_a',figura,'#00FF00',tipo_presa,true) RETURNING id INTO a;
+    VALUES ('__integrado_a',figura,'#00FF00',tm,true) RETURNING id INTO a;
     INSERT INTO objecto_movel(nome,g_figura,cor,id_tipo_objecto)
     VALUES ('__integrado_livre',figura,'#0000FF',tm) RETURNING id INTO livre;
     INSERT INTO cinematica(id_objecto,g_posicao,orientacao,velocidade,aceleracao)

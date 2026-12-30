@@ -127,27 +127,27 @@ class TestCLI(unittest.TestCase):
     def test_object_type_queries(self):
         conn = MagicMock()
         cur = conn.cursor.return_value.__enter__.return_value
-        values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3., False)
+        values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.)
         cur.fetchall.return_value = [(2, *values)]
         self.assertEqual(configuracao.listar_tipos_objecto(conn), [(2, *values)])
         cur.fetchone.return_value = (2,)
         self.assertEqual(configuracao.criar_tipo_objecto(conn, values), 2)
         query, params = cur.execute.call_args.args
-        self.assertEqual(query.count("%s"), 11)
+        self.assertEqual(query.count("%s"), 10)
         self.assertEqual(params, values)
         self.assertTrue(configuracao.alterar_tipo_objecto(conn, 2, values))
         query, params = cur.execute.call_args.args
-        self.assertEqual(query.count("%s"), 12)
+        self.assertEqual(query.count("%s"), 11)
         self.assertEqual(params, (*values, 2))
         cur.fetchone.return_value = None
         self.assertFalse(configuracao.alterar_tipo_objecto(conn, 2, values))
 
     def test_object_type_form(self):
         with patch("builtins.input", side_effect=["Tipo B", "10", "5", "90", "180",
-                   "100", "361", "360", "100", "6", "2", "11", "3", ""]), redirect_stdout(io.StringIO()):
+                   "100", "361", "360", "100", "6", "2", "11", "3"]), redirect_stdout(io.StringIO()):
             values = configuracao.ler_tipo_objecto()
-        self.assertEqual(values, ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3., False))
-        with patch("builtins.input", side_effect=[""] * 11):
+        self.assertEqual(values, ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3.))
+        with patch("builtins.input", side_effect=[""] * 10):
             self.assertEqual(configuracao.ler_tipo_objecto((2, *values)), values)
 
     def test_object_type_presets(self):
@@ -180,7 +180,7 @@ class TestCLI(unittest.TestCase):
         self.assertIn("Já existe um tipo com esse nome.", out.getvalue())
 
     def test_object_type_display_degrees(self):
-        values = ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3., False)
+        values = ("Tipo B", 10., 5., math.pi / 2, math.pi, 100., 2 * math.pi, 100., 2., 3.)
         with redirect_stdout(io.StringIO()) as out:
             configuracao.mostrar_tipos_objecto([(2, *values)])
         self.assertIn("Velocidade angular máxima (°/s): 90", out.getvalue())
@@ -195,8 +195,8 @@ class TestCLI(unittest.TestCase):
 
     def test_object_type_menu(self):
         conn = MagicMock()
-        values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3., False)
-        with patch("builtins.input", side_effect=["2", "Tipo B", "Tipo C", "3", "2", "", "3", "", "1", "0"]), \
+        values = ("Tipo B", 10., 5., 2., 1., 100., 6., 100., 2., 3.)
+        with patch("builtins.input", side_effect=["2", "Tipo B", "Tipo C", "3", "2", "", "3", r"\c", "1", "0"]), \
              patch("configuracao.ler_tipo_objecto", side_effect=[("Tipo C", *values[1:]), values]) as form, \
              patch("configuracao.listar_tipos_objecto", return_value=[(2, *values)]), \
              patch("configuracao.criar_tipo_objecto", return_value=2) as create, \
@@ -257,7 +257,7 @@ class TestCLI(unittest.TestCase):
 
     def test_object_menu(self):
         conn = MagicMock()
-        row = (7, "Livre", 2, "Tipo B", "#0000FF", False, configuracao.DEFAULT_FIGURE, "vaguear", True, False)
+        row = (7, "Livre", 2, "Tipo B", "#0000FF", False, configuracao.DEFAULT_FIGURE, "vaguear", True)
         with patch("builtins.input", side_effect=["2", "Livre", "azul", "", "", "", "4", "", "", "5", "", "", "3", "7", "", "", "s", "1", "0"]), \
              patch("configuracao.escolher_tipo_objecto", return_value=2), \
              patch("configuracao.listar_objectos", return_value=[row]), \
@@ -349,7 +349,7 @@ class TestCLI(unittest.TestCase):
 
     def test_pursuit_form(self):
         conn = MagicMock()
-        objects = [(i, str(i), 1, "Tipo", "#000000", True, "", "vaguear", True, i % 2 == 1) for i in range(1, 5)]
+        objects = [(i, str(i), 1, "Tipo", "#000000", True) for i in range(1, 5)]
         with patch("configuracao.listar_objectos", return_value=objects), \
              patch("builtins.input", side_effect=["1", "3", "3", "4", "", ""]), redirect_stdout(io.StringIO()):
             self.assertEqual(configuracao.ler_perseguicao(conn, [(1, "1", 2, "2", 4., 2.)]), (3, 4, 4., 2.))

@@ -134,11 +134,11 @@ OBJECT_TYPE_FIELDS = (
     ("aceleracao_vaguear", "Aceleração nominal ao vaguear (m/s²)"),
     ("velocidade_vaguear", "Velocidade de cruzeiro ao vaguear (m/s)"),
 )
-OBJECT_TYPE_COLUMNS = ("nome",) + tuple(field[0] for field in OBJECT_TYPE_FIELDS) + ("perseguidor",)
+OBJECT_TYPE_COLUMNS = ("nome",) + tuple(field[0] for field in OBJECT_TYPE_FIELDS)
 ANGULAR_FIELDS = {"velocidade_angular_max", "aceleracao_angular_max", "angulo_visao"}
 OBJECT_TYPE_PRESETS = {
-    "4": ("Perseguidor", 12., 6., 2., 2., 150., math.pi / 1.5, 20., 3., 4., True),
-    "5": ("Presa", 8., 4., 2., 2., 150., math.pi / 1.5, 20., 2., 3., False),
+    "4": ("Perseguidor", 12., 6., 2., 2., 150., math.pi / 1.5, 20., 3., 4.),
+    "5": ("Presa", 8., 4., 2., 2., 150., math.pi / 1.5, 20., 2., 3.),
 }
 OBJECT_TYPE_OPTIONS = {
     "1": "Listar",
@@ -230,7 +230,6 @@ def ler_tipo_objecto(row=None, nome=None):
         # Preservar exatamente o valor armazenado quando não é alterado.
         values.append(default if angular and default is not None and value == display_default
                       else math.radians(value) if angular else value)
-    values.append(ler_booleano("Tipo perseguidor", default=row[-1] if row is not None else False))
     return tuple(values)
 
 
@@ -239,7 +238,7 @@ def mostrar_tipos_objecto(rows):
         print("Não existem tipos de objetos móveis.")
         return
     for row in rows:
-        print(f"\nID {row[0]} — {row[1]} ({'Perseguidor' if row[-1] else 'Presa'})")
+        print(f"\nID {row[0]} — {row[1]}")
         for (column, label), value in zip(OBJECT_TYPE_FIELDS, row[2:]):
             if column in ANGULAR_FIELDS:
                 value = math.degrees(value)
@@ -250,8 +249,6 @@ def obter_ou_criar_perfil(conn, perfil):
     values = OBJECT_TYPE_PRESETS[perfil]
     for row in listar_tipos_objecto(conn):
         if row[1] == values[0]:
-            if row[-1] != values[-1]:
-                raise ValueError("O perfil existente tem uma classificação incompatível.")
             return row[0], False
     return criar_tipo_objecto(conn, values), True
 
@@ -338,7 +335,7 @@ def listar_objectos(conn):
         cur.execute("""
             SELECT o.id, o.nome, o.id_tipo_objecto, t.nome, o.cor,
                    o.presa_activa, ST_AsText(o.g_figura),
-                   c.estado::text, c.activo, t.perseguidor
+                   c.estado::text, c.activo
             FROM objecto_movel o
             JOIN tipo_objecto_movel t ON t.id = o.id_tipo_objecto
             JOIN cinematica c ON c.id_objecto = o.id
@@ -393,9 +390,9 @@ def mostrar_objectos(rows):
     if not rows:
         print("Não existem objetos móveis.")
         return
-    for id_objecto, nome, id_tipo, tipo, cor, presa, figura, estado, activo, perseguidor in rows:
+    for id_objecto, nome, id_tipo, tipo, cor, presa, figura, estado, activo in rows:
         print(f"\nID {id_objecto} — {nome}")
-        print(f"  Tipo: {tipo} (ID {id_tipo}) | Cor: {cor} | Papel: {'Perseguidor' if perseguidor else 'Presa'}")
+        print(f"  Tipo: {tipo} (ID {id_tipo}) | Cor: {cor}")
         print(f"  Presa ativa: {'Sim' if presa else 'Não'}")
         print(f"  Figura: {figura}")
         print(f"  Estado cinemático: {estado} | Ativo: {'Sim' if activo else 'Não'}")
@@ -490,8 +487,6 @@ def menu_objectos(conn):
                     print("Objeto móvel alterado.")
                 else:
                     print("Objeto móvel inexistente.")
-        except ValueError as exc:
-            print(str(exc))
         except OperacaoCancelada:
             print("Operação cancelada.")
         except psycopg.Error as exc:
@@ -667,21 +662,15 @@ def ler_perseguicao(conn, rows, anterior=None):
     ocupados = {i for r in rows if anterior is None or r[0] != anterior[0]
                 for i in (r[0], r[2])}
     livres = [r for r in listar_objectos(conn) if r[0] not in ocupados]
-    perseguidores = [r for r in livres if r[-1]]
-    presas = [r for r in livres if not r[-1]]
-    if not perseguidores or not presas:
-        print("É necessário um perseguidor e uma presa disponíveis.")
+    if len(livres) < 2:
+        print("São necessários dois objetos disponíveis.")
         return None
-    print("Perseguidores disponíveis:")
-    for r in perseguidores:
-        print(f"{r[0]} — {r[1]} ({r[3]})")
-    p = escolher_id(perseguidores, "ID do perseguidor", anterior[0] if anterior else None)
+    for r in livres:
+        print(f"{r[0]} — {r[1]} ({r[3]}) | Presa ativa: {'Sim' if r[5] else 'Não'}")
+    p = escolher_id(livres, "ID do perseguidor", anterior[0] if anterior else None)
     if p is None:
         return None
-    print("Presas disponíveis:")
-    for r in presas:
-        print(f"{r[0]} — {r[1]} ({r[3]}) | Presa ativa: {'Sim' if r[5] else 'Não'}")
-    a = escolher_id(presas, "ID do alvo",
+    a = escolher_id([r for r in livres if r[0] != p], "ID do alvo",
                     anterior[2] if anterior and anterior[2] != p else None)
     if a is None:
         return None
