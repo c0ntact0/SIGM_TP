@@ -30,8 +30,8 @@ fi
 
 TMP_DIR="$(mktemp -d "$ROOT/.entrega.XXXXXXXX")"
 trap 'rm -rf -- "$TMP_DIR"' EXIT
-zip -q "$TMP_DIR/SIGM_14_ft.zip" "${FILES[@]}"
-unzip -tq "$TMP_DIR/SIGM_14_ft.zip"
-mv -f -- "$TMP_DIR/SIGM_14_ft.zip" "$OUTPUT"
+zip -q "$TMP_DIR/SIGM_14_tF.zip" "${FILES[@]}"
+unzip -tq "$TMP_DIR/SIGM_14_tF.zip"
+mv -f -- "$TMP_DIR/SIGM_14_tF.zip" "$OUTPUT"
 printf 'Entrega criada: %s\n' "$OUTPUT"
 unzip -Z1 "$OUTPUT"
