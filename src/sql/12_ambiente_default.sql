@@ -7,8 +7,8 @@ INSERT INTO tipo_objecto_movel (
     aceleracao_angular_max, distancia_visao, angulo_visao,
     distancia_proximidade, aceleracao_vaguear, velocidade_vaguear
 ) VALUES
-    ('Perseguidor',12,6,2,2,150,pi()/1.5,20,3,4),
-    ('Presa',8,4,2,2,150,pi()/1.5,20,2,3);
+    ('Perseguidor',12,6,2,2,50,pi()/1.5,20,3,4),
+    ('Presa',8,4,2,2,50,pi()/1.5,20,2,3);
 
 INSERT INTO objecto_movel (nome,g_figura,cor,presa_activa,id_tipo_objecto)
 SELECT v.nome, ST_GeomFromText('POLYGON((2 0,-1 1,-1 -1,2 0))',0),
