@@ -34,5 +34,6 @@ __pycache__/
 .history/
 
 # Entrega gerada localmente
-/SIGM_14_ft.zip
+/SIGM_14_tF.zip
 /.entrega.*/
+/SIGM_14_tF/

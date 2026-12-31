@@ -14,11 +14,9 @@ FILES=(
     requirements.txt prompt_set.txt
     src/bash/criar_bd.sh src/bash/run_tp.sh
     src/python/*.py src/sql/*.sql
-    src/sql/migrations/*.sql
     cenarios/*.sql cenarios/README.md
     qgis/styles/*.qml
-    relatorio/relatorio.md relatorio/relatorio.pdf relatorio/images/*.svg
-    docs/index.html
+    relatorio/relatorio.pdf
 )
 
 for file in "${FILES[@]}"; do
