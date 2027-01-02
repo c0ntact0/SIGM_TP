@@ -171,7 +171,7 @@ No CLI, selecionar 3 — Simulação, seguido de 1 — Iniciar simulação. Indi
 
 Para demonstrar os comportamentos separadamente, executar o objeto Livre (vaguear e mobilidade), o par Gato–Rato (presa passiva) e o par Raposa–Coelho (presa ativa), excluindo os restantes grupos em cada execução. O menu 4 — Histórico permite consultar simulações, resultados e capturas; o menu 2 — Cenários permite mudar o terreno e o menu 1 — Configuração permite alterar os dados. Não é necessária configuração manual para a primeira execução.
 
-Devido à natureza do modelo, se quisermos que os perseguidores Gato e Raposa tenham caracteristicas diferentes, devem ser criados *Tipos de Objetos Móveis* para cada um deles. Por omissão ambos usam o tipo de objeto móvel *Perseguidor*. O mesmo serve para as presas, Rato e Coelho, que usam ambas o tipo de objeto móvel *Presa*.
+Devido à natureza do modelo, para que os perseguidores Gato e Raposa tenham características distintas ao nível dos parâmetros definidos pelo tipo de objeto móvel (TIPO_OBJECTO_MOVEL), devem ser criados tipos distintos para cada um deles. Por omissão, ambos pertencem ao tipo *Perseguidor*. O mesmo se aplica às presas Rato e Coelho, que pertencem ao tipo *Presa*.
 
 # Utilização de IA generativa
 
