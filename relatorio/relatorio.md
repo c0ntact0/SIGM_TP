@@ -123,17 +123,17 @@ A validação abrangeu as operações cinemáticas, mobilidade, perceção, comp
 
 # Interface e validação final
 
-A instalação automatizada cria a base sigm_tp com o cenário do objetivo 4, cinco objetos, oito fatores de mobilidade e dois pares associados. O arranque prepara o ambiente virtual Python e as dependências. De modo geral,o CLI permite:
+A instalação automatizada cria a base sigm_tp com o cenário do objetivo 4, cinco objetos, oito fatores de mobilidade e dois pares associados. O arranque prepara o ambiente virtual Python e as dependências. De modo geral, o CLI permite:
 
 - **1. Configuração**: configurar tipos de terreno, tipos de objetos móveis, objetos móveis, fatores de mobilidade e associações de perseguição;
 - **2. Cenários**: consultar os componentes do cenário atual e carregar cenários;
 - **3. Simulação**: iniciar uma simulação (e escolher participantes), consultar o estado da simulação (depois de terminada), terminar uma simulação ativa (devido a quebra inesperada);
 - **4. Histórico**: consultar históricos;
-- **5. Informações da base de dados**: consultar informação sobre a base de dados,  +como a ligação e o número de registos;
+- **5. Informações da base de dados**: consultar informação sobre a base de dados, como a ligação e o número de registos;
 
 Os cenários são carregados atomicamente, preservando os objetos e fatores de mobilidade. O QGIS consulta quatro vistas: espaço (`v_espaco`), terrenos (`v_terrenos`), objetos ativos (`v_objectos_moveis`) e trajetórias da última execução (`v_trajectorias`). As figuras são obtidas por rotação e translação da geometria original; as trajetórias ligam as posições históricas ordenadas. A atualização periódica das camadas é independente do motor.
 
-A instalação de raiz e a integração com QGIS foram validados, incluindo mobilidade em terrenos sobrepostos, vaguear, perseguição de presa passiva e fuga de presa ativa, seleção de participantes e conservação do histórico. A captura e o encerramento automático foram também observados. Num ensaio qualitativo com fator de mobilidade 0,01 na montanha, a orientação variou mais rapidamente do que a direção do deslocamento, de acordo com a redução da aceleração linear sem redução da capacidade angular. Este problema não foi resolvido porque não está previsto usar fatores de mobilidade tão baixos.
+A instalação de raiz e a integração com QGIS foram validadas, incluindo mobilidade em terrenos sobrepostos, vaguear, perseguição de presa passiva e fuga de presa ativa, seleção de participantes e conservação do histórico. A captura e o encerramento automático foram também observados. Num ensaio qualitativo com fator de mobilidade 0,01 na montanha, a orientação variou mais rapidamente do que a direção do deslocamento, de acordo com a redução da aceleração linear sem redução da capacidade angular. Este problema não foi resolvido porque não está previsto usar fatores de mobilidade tão baixos.
 
 # Instalação e utilização
 
