@@ -39,7 +39,7 @@ header-includes:
 
 # Modelo conceptual EA-EPE
 
-O sistema representa um espaço bidimensional no qual objetos móveis interagem com terrenos e rios e desenvolvem comportamentos de perseguição e fuga. O modelo conceptual (Figura 1) segue a notação Entidade-Associação estendida com pictogramas espaciais (EA-EPE), apresentada nos materiais da unidade curricular, em particular em *Modelo Conceptual para Informação Espacial* (b06, pp. 6–7 e 15).
+O sistema representa um espaço bidimensional no qual objetos móveis interagem com terrenos e rios, e desenvolvem comportamentos de perseguição e fuga. O modelo conceptual (Figura 1) segue a notação Entidade-Associação estendida com pictogramas espaciais (EA-EPE), apresentada nos materiais da unidade curricular, em particular em *Modelo Conceptual para Informação Espacial* (b06, pp. 6–7 e 15).
 
 ![Modelo conceptual EA-EPE.](images/modelo_EA_EPE.svg){width=100%}
 
