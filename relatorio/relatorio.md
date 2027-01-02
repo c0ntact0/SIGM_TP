@@ -69,26 +69,24 @@ Como extensão comportamental, foram definidos três estados: VAGUEAR, PERSEGUIR
 
 A transformação do EA-EPE origina nove relações. As associações de classificação 1:N (CLASSIFICAR_TERRENO e CLASSIFICAR_OBJECTO) são representadas por chaves estrangeiras obrigatórias; a associação M:N (MOBILIDADE_TERRENO) por uma relação com chave composta; e a associação unária de perseguição (PERSEGUIR) por uma relação com duas chaves candidatas. As relações do objeto móvel (OBJECTO_MOVEL) e da cinemática (CINEMATICA) permanecem separadas, com chave primária partilhada, distinguindo a figura original do estado dinâmico. A existência obrigatória da cinemática requer uma restrição adicional. O histórico cinemático (CINEMATICA_HIST) utiliza a chave composta (id_objecto, id_simulacao, num_passo).
 
-```text
-TIPO_TERRENO(id, nome, prioridade)
-TERRENO(id, nome, g_terreno, id_tipo_terreno)
-TIPO_OBJECTO_MOVEL(id, nome, velocidade_max,
+- TIPO_TERRENO(id, nome, prioridade)
+- TERRENO(id, nome, g_terreno, id_tipo_terreno)
+- TIPO_OBJECTO_MOVEL(id, nome, velocidade_max,
   aceleracao_max, velocidade_angular_max,
   aceleracao_angular_max, distancia_visao,
   angulo_visao, distancia_proximidade,
   aceleracao_vaguear, velocidade_vaguear)
-OBJECTO_MOVEL(id, nome, g_figura, cor,
+- OBJECTO_MOVEL(id, nome, g_figura, cor,
   presa_activa, id_tipo_objecto)
-CINEMATICA(id_objecto, g_posicao, orientacao,
+- CINEMATICA(id_objecto, g_posicao, orientacao,
   velocidade, aceleracao, estado, activo)
-SIMULACAO(id, inicio, fim, passo_temporal, g_espaco)
-CINEMATICA_HIST(id_objecto, id_simulacao, num_passo, instante,
+- SIMULACAO(id, inicio, fim, passo_temporal, g_espaco)
+- CINEMATICA_HIST(id_objecto, id_simulacao, num_passo, instante,
   g_posicao, orientacao, velocidade, aceleracao, estado, activo)
-MOBILIDADE_TERRENO(id_tipo_terreno,
+- MOBILIDADE_TERRENO(id_tipo_terreno,
   id_tipo_objecto, factor_mobilidade)
-PERSEGUIR(id_perseguidor, id_alvo,
+- PERSEGUIR(id_perseguidor, id_alvo,
   boost_perseguicao, boost_fuga)
-```
 
 As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos (incluindo rios), espaços de simulação e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares double precision, e um tipo enumerado t_estado (VAGUEAR, PERSEGUIR, FUGIR). O número de ordem histórico é um bigint não negativo, comum aos objetos atualizados na mesma iteração. O instante é um double precision em segundos desde o início da simulação, independente do tempo real de processamento. O passo temporal é fixo e configurável por execução (100 ms como referência inicial, sem impor um mínimo adicional); para um passo constante, o instante é calculado pelo produto do número de ordem pelo passo temporal, evitando a acumulação sucessiva de erros de arredondamento. Os cálculos cinemáticos utilizam segundos e radianos. O refresh do QGIS é independente do passo temporal, preferencialmente um múltiplo inteiro deste em execução sincronizada com o tempo real; não garante sincronização efetiva. O histórico distingue execuções, sem conservar automaticamente versões dos parâmetros do cenário.
 
