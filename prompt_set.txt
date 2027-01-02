@@ -16,7 +16,7 @@ ARQUITETURA E ORGANIZAÇÃO DO SISTEMA
 "Tendo em conta apenas os objetivos base, criei um workspace VS Code
 para o trabalho. Uma estrutura base segue em anexo. Deveremos usar
 scripts bash para criação de estruturas no postgres e python para o
-que necessitar de mais interactividade. Pensei em criar um CLI em
+que necessitar de mais interatividade. Pensei em criar um CLI em
 python para executar cada uma das interações pedidas (perseguições e
 fugas). Analisa o zip e dá sugestões para a estrutura."
 
@@ -30,11 +30,11 @@ OBJETIVO 1 — MODELO CONCEPTUAL EA-EPE
 "Em anexo segue o enunciado do trabalho prático final de SIGM. Analisa
 e aguarda instruções"
 
-"Figura geométrica original: Concordo que seja imútável. Deverá ser um
+"Figura geométrica original: Concordo que seja imutável. Deverá ser um
 triangulo tipo seta. Cada OBJECTO_MOVEL deverá ter a sua cor para serem
 diferenciados;"
 
-"Limites cinemáticos angulares: concordo, mas não deveria ser
+"Limites cinemáticos angulares: concordo, mas deveria ser
 implementado um mecanismo de visão e proximidade, de forma a que o
 perseguido veja e sinta o perseguidor."
 
@@ -52,14 +52,6 @@ a estar em linha com os objetivos 6. e 7."
 
 "Em anexo segue toda a documentação existente para a cadeira SIGM.
 Sei que algures a EA-EPE está referenciada"
-
-"explica porque CINEMATICA e CINEMATICA_HIST são pontos, na aula
-prática 4 o docente usa uma geometria g_posicao, mas nesse caso a
-representação é mesmo um ponto, não existe outra representação como
-no caso atual, em que o objeto móvel será representado por um
-poligono."
-
-
 
 ======================================================================
 MODELO RELACIONAL, CINEMÁTICA E MOBILIDADE
@@ -125,17 +117,6 @@ do projeto e não em detalhes que não comprometem a sua
 funcionalidade no âmbito em que está a ser realizado."
 
 ======================================================================
-VISUALIZAÇÃO E DOCUMENTAÇÃO
-======================================================================
-
-"A partir de agora refere-te a mim no relatório como aluno, e não
-como utilizador. Não é necessário gerares novo relatório agora.
-NO final vou precisar que atualizes o README.md com o conteúdo
-mais importante deste chat, para servir de referência de estudo.
-Podes usar o 'pages' do GitHub para criar os diagramas estáticos
-e interativos que criaste no chat."
-
-======================================================================
 INSTALAÇÃO, DEMONSTRAÇÃO E ENTREGA
 ======================================================================
 
@@ -148,15 +129,14 @@ base de dados. tudo o que é necessário para montar o ambiente,
 inclusive o venv python de estar automatizado no ficheiro
 criar_db.sh e/ou no ficheiro run_tp.sh. Todo os ficheiros relevantes
 do trabalho devem ser encapsulados num zip, o ideal é isso ser
-feito com um bash entrega.sh que crie o ficheiro zip SIGM_14_ft.zip
+feito com um bash entrega.sh que crie o ficheiro zip SIGM_14_tF.zip
 (esta é a nomenclatura que está no Moodle). Os ficheiros de teste
 e validação não são incluidos no zip, se for necessário eu mostro
 esses ficheiros ao docente na discussão."
 
-"antes de evançar com isto, os ficheiros README.md e entrega.sh
+"antes de avançar com isto, os ficheiros README.md e entrega.sh
 não devem constar do zip"
 
 "o relatório deve conter as instruções de como instalar e correr
 a simulação. O ficheiro QGZ não deve fazer parte do zip, apenas os
-ficheiros QML e as instruções de que vistas devem ser importadas
-de constar do relatório."
+ficheiros QML e as instruções de que vistas devem ser importadas."
