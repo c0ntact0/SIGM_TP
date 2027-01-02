@@ -141,7 +141,7 @@ A instalação de raiz e a integração com QGIS foram validadas, incluindo mobi
 
 Pré-requisitos: PostgreSQL em execução, PostGIS instalado no servidor, clientes `psql` e `createdb`, Bash, Python 3 com venv e pip, e QGIS. O utilizador PostgreSQL deve ter permissões para criar bases de dados e instalar PostGIS. Por omissão, os scripts utilizam o utilizador postgres; se necessário, definir PGUSER, PGHOST e PGPORT e configurar a autenticação local.
 
-Descomprimir SIGM_14_ft.zip, abrir um terminal na pasta que contém src/ e executar:
+Descomprimir SIGM_14_tF.zip, abrir um terminal na pasta que contém src/ e executar:
 
 ```bash
 bash src/bash/criar_bd.sh
@@ -154,7 +154,7 @@ O primeiro comando cria sigm_tp, instala o modelo e o motor e carrega o cenário
 
 Criar um projeto vazio, sem SRC (sistema cartesiano não terrestre). No gestor de fontes de dados PostgreSQL, criar uma ligação à base sigm_tp, indicando o servidor (localhost se local), porta (5432 se predefinida) e credenciais. Ligar e adicionar as quatro vistas do esquema public, utilizando a coluna geométrica geo e o identificador único id. Se necessário, indicar manualmente o tipo de geometria e SRID 0; não atribuir um SRC geográfico.
 
-A tabela indica a ordem das camadas no painel, de cima para baixo, e o estilo a carregar a partir de qgis/styles/.
+A tabela indica a ordem das camadas no painel, de cima para baixo, e o estilo a carregar a partir da pasta qgis/styles/.
 
 | Vista | Geometria | Ficheiro QML | Atualização |
 |:---|:---|:---|---:|
@@ -167,9 +167,11 @@ Em cada camada, abrir Propriedades, selecionar Estilo → Carregar estilo, escol
 
 ## Execução da simulação
 
-No CLI, selecionar 3 — Simulação, seguido de 1 — Iniciar simulação. Indicar os números dos grupos a excluir, separados por vírgulas (Enter mantém todos), aceitar o passo temporal de 0,1 s ou introduzir outro valor positivo e confirmar. Os pares são indivisíveis. Observar o movimento no QGIS; Ctrl+C termina a execução, preservando o histórico. Se todos os participantes forem capturados, o término é automático. A opção 3 do submenu de simulação permite encerrar uma execução deixada aberta após uma falha anormal.
+No CLI, selecionar 3 — Simulação, seguido de 1 — Iniciar simulação. Indicar os números dos grupos a excluir, separados por vírgulas (Enter mantém todos), aceitar o passo temporal de 0,1 s ou introduzir outro valor positivo e confirmar. Os pares são indivisíveis. Observar o movimento no QGIS; Ctrl+C termina a execução, preservando o histórico. Se todos os participantes forem capturados, a simulação termina automaticamente. A opção 3 do submenu de simulação permite encerrar uma execução deixada aberta após uma falha anormal.
 
 Para demonstrar os comportamentos separadamente, executar o objeto Livre (vaguear e mobilidade), o par Gato–Rato (presa passiva) e o par Raposa–Coelho (presa ativa), excluindo os restantes grupos em cada execução. O menu 4 — Histórico permite consultar simulações, resultados e capturas; o menu 2 — Cenários permite mudar o terreno e o menu 1 — Configuração permite alterar os dados. Não é necessária configuração manual para a primeira execução.
+
+Devido à natureza do modelo, se quisermos que os perseguidores Gato e Raposa tenham caracteristicas diferentes, devem ser criados *Tipos de Objetos Móveis* para cada um deles. Por omissão ambos usam o tipo de objeto móvel *Perseguidor*. O mesmo serve para as presas, Rato e Coelho, que usam ambas o tipo de objeto móvel *Presa*.
 
 # Utilização de IA generativa
 
