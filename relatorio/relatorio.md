@@ -129,7 +129,7 @@ A instalação automatizada cria a base sigm_tp com o cenário do objetivo 4, ci
 - **2. Cenários**: consultar os componentes do cenário atual e carregar cenários;
 - **3. Simulação**: iniciar uma simulação (e escolher participantes), consultar o estado da simulação (depois de terminada), terminar uma simulação ativa (devido a quebra inesperada);
 - **4. Histórico**: consultar históricos;
-- **5. Informações da base de dados**: consultar informação sobre a base de dados, como a ligação e o número de registos;
+- **5. Informações da base de dados**: consultar informação sobre a base de dados, como a ligação e o número de registos.
 
 Os cenários são carregados atomicamente, preservando os objetos e fatores de mobilidade. O QGIS consulta quatro vistas: espaço (`v_espaco`), terrenos (`v_terrenos`), objetos ativos (`v_objectos_moveis`) e trajetórias da última execução (`v_trajectorias`). As figuras são obtidas por rotação e translação da geometria original; as trajetórias ligam as posições históricas ordenadas. A atualização periódica das camadas é independente do motor.
 
