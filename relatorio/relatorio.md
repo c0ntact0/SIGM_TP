@@ -69,26 +69,17 @@ Como extensão comportamental, foram definidos três estados: VAGUEAR, PERSEGUIR
 
 A transformação do EA-EPE origina nove relações. As associações de classificação 1:N (CLASSIFICAR_TERRENO e CLASSIFICAR_OBJECTO) são representadas por chaves estrangeiras obrigatórias; a associação M:N (MOBILIDADE_TERRENO) por uma relação com chave composta; e a associação unária de perseguição (PERSEGUIR) por uma relação com duas chaves candidatas. As relações do objeto móvel (OBJECTO_MOVEL) e da cinemática (CINEMATICA) permanecem separadas, com chave primária partilhada, distinguindo a figura original do estado dinâmico. A existência obrigatória da cinemática requer uma restrição adicional. O histórico cinemático (CINEMATICA_HIST) utiliza a chave composta (id_objecto, id_simulacao, num_passo).
 
-- TIPO_TERRENO(id, nome, prioridade)
-- TERRENO(id, nome, g_terreno, id_tipo_terreno)
-- TIPO_OBJECTO_MOVEL(id, nome, velocidade_max,
-  aceleracao_max, velocidade_angular_max,
-  aceleracao_angular_max, distancia_visao,
-  angulo_visao, distancia_proximidade,
-  aceleracao_vaguear, velocidade_vaguear)
-- OBJECTO_MOVEL(id, nome, g_figura, cor,
-  presa_activa, id_tipo_objecto)
-- CINEMATICA(id_objecto, g_posicao, orientacao,
-  velocidade, aceleracao, estado, activo)
-- SIMULACAO(id, inicio, fim, passo_temporal, g_espaco)
-- CINEMATICA_HIST(id_objecto, id_simulacao, num_passo, instante,
-  g_posicao, orientacao, velocidade, aceleracao, estado, activo)
-- MOBILIDADE_TERRENO(id_tipo_terreno,
-  id_tipo_objecto, factor_mobilidade)
-- PERSEGUIR(id_perseguidor, id_alvo,
-  boost_perseguicao, boost_fuga)
+- **TIPO_TERRENO**([id]{.underline}, nome, prioridade)
+- **TERRENO**([id]{.underline}, nome, g_terreno, id_tipo_terreno)
+- **TIPO_OBJECTO_MOVEL**([id]{.underline}, nome, velocidade_max, aceleracao_max, velocidade_angular_max, aceleracao_angular_max, distancia_visao, angulo_visao, distancia_proximidade, aceleracao_vaguear, velocidade_vaguear)
+- **OBJECTO_MOVEL**([id]{.underline}, nome, g_figura, cor, presa_activa, id_tipo_objecto)
+- **CINEMATICA**([id_objecto]{.underline}, g_posicao, orientacao, velocidade, aceleracao, estado, activo)
+- **SIMULACAO**([id]{.underline}, inicio, fim, passo_temporal, g_espaco)
+- **CINEMATICA_HIST**([id_objecto]{.underline}, [id_simulacao]{.underline}, [num_passo]{.underline}, instante, g_posicao, orientacao, velocidade, aceleracao, estado, activo)
+- **MOBILIDADE_TERRENO**([id_tipo_terreno]{.underline}, [id_tipo_objecto]{.underline}, factor_mobilidade)
+- **PERSEGUIR**([id_perseguidor]{.underline}, id_alvo, boost_perseguicao, boost_fuga)
 
-As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos (incluindo rios), espaços de simulação e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares double precision, e um tipo enumerado t_estado (VAGUEAR, PERSEGUIR, FUGIR). O número de ordem histórico é um bigint não negativo, comum aos objetos atualizados na mesma iteração. O instante é um double precision em segundos desde o início da simulação, independente do tempo real de processamento. O passo temporal é fixo e configurável por execução (100 ms como referência inicial, sem impor um mínimo adicional); para um passo constante, o instante é calculado pelo produto do número de ordem pelo passo temporal, evitando a acumulação sucessiva de erros de arredondamento. Os cálculos cinemáticos utilizam segundos e radianos. O refresh do QGIS é independente do passo temporal, preferencialmente um múltiplo inteiro deste em execução sincronizada com o tempo real; não garante sincronização efetiva. O histórico distingue execuções, sem conservar automaticamente versões dos parâmetros do cenário.
+As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos (incluindo rios), espaços de simulação e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares double precision, e um tipo enumerado `t_estado`, cujos valores `vaguear`, `perseguicao` e `fuga` correspondem, respetivamente, aos estados comportamentais VAGUEAR, PERSEGUIR e FUGIR.. O número de ordem histórico é um bigint não negativo, comum aos objetos atualizados na mesma iteração. O instante é um double precision em segundos desde o início da simulação, independente do tempo real de processamento. O passo temporal é fixo e configurável por execução (100 ms como referência inicial, sem impor um mínimo adicional); para um passo constante, o instante é calculado pelo produto do número de ordem pelo passo temporal, evitando a acumulação sucessiva de erros de arredondamento. Os cálculos cinemáticos utilizam segundos e radianos. O refresh do QGIS é independente do passo temporal, preferencialmente um múltiplo inteiro deste em execução sincronizada com o tempo real; não garante sincronização efetiva. O histórico distingue execuções, sem conservar automaticamente versões dos parâmetros do cenário.
 
 O fator de mobilidade ($f$, atributo `factor_mobilidade` da associação MOBILIDADE_TERRENO) influencia a aceleração linear e o limite local de velocidade, exercendo uma influência mais acentuada sobre a primeira. A aceleração linear pretendida é multiplicada diretamente pelo fator de mobilidade, enquanto o limite local de velocidade é multiplicado pelo fator efetivo:
 
@@ -136,6 +127,7 @@ A instalação automatizada cria a base sigm_tp com o cenário do objetivo 4, ci
 Os cenários são carregados atomicamente, preservando os objetos e fatores de mobilidade. O QGIS consulta quatro vistas: espaço (`v_espaco`), terrenos (`v_terrenos`), objetos ativos (`v_objectos_moveis`) e trajetórias da última execução (`v_trajectorias`). As figuras são obtidas por rotação e translação da geometria original; as trajetórias ligam as posições históricas ordenadas. A atualização periódica das camadas é independente do motor.
 
 A instalação de raiz e a integração com QGIS foram validadas, incluindo mobilidade em terrenos sobrepostos, vaguear, perseguição de presa passiva e fuga de presa ativa, seleção de participantes e conservação do histórico. A captura e o encerramento automático foram também observados. Num ensaio qualitativo com fator de mobilidade 0,01 na montanha, a orientação variou mais rapidamente do que a direção do deslocamento, de acordo com a redução da aceleração linear sem redução da capacidade angular. Esta limitação do modelo comportamental foi identificada em condições extremas de mobilidade, não tendo sido introduzidas medidas corretivas por não corresponder aos fatores de mobilidade previstos nos cenários de demonstração.
+
 # Instalação e utilização
 
 ## Instalação do ambiente
