@@ -88,7 +88,18 @@ PERSEGUIR(id_perseguidor, id_alvo,
 
 As geometrias são bidimensionais, com SRID 0, num espaço cartesiano virtual com unidades convencionadas em metros. Terrenos (incluindo rios), espaços de simulação e figuras originais são polígonos; as posições atuais e históricas são pontos. Seguindo a Aula Prática 4, são utilizados os tipos compostos t_vector(x, y), t_velocidade(linear, angular) e t_aceleracao(linear, angular), com componentes escalares double precision, e um tipo enumerado t_estado (vaguear, perseguicao, fuga). O número de ordem histórico é um bigint não negativo, comum aos objetos atualizados na mesma iteração. O instante é um double precision em segundos desde o início da simulação, independente do tempo real de processamento. O passo temporal é fixo e configurável por execução (100 ms como referência inicial, sem impor um mínimo adicional); para um passo constante, o instante é calculado pelo produto do número de ordem pelo passo temporal, evitando a acumulação sucessiva de erros de arredondamento. Os cálculos cinemáticos utilizam segundos e radianos. O refresh do QGIS é independente do passo temporal, preferencialmente um múltiplo inteiro deste em execução sincronizada com o tempo real; não garante sincronização efetiva. O histórico distingue execuções, sem conservar automaticamente versões dos parâmetros do cenário.
 
-O fator de mobilidade (`factor_mobilidade`, em MOBILIDADE_TERRENO) influencia a aceleração linear e o limite local de velocidade, com coeficientes iniciais de 1.0 e 0.5, respetivamente. Para um fator de mobilidade f, os fatores efetivos são 1 + (f - 1) e 1 + 0.5(f - 1), exceto quando f = 0, caso em que ambos são nulos. Os limites absolutos do tipo de objeto prevalecem sempre. A aplicação ao limite local de velocidade evita a multiplicação cumulativa da velocidade. Em caso de empate de prioridade, seleciona-se o terreno com menor identificador. A velocidade de cruzeiro é reduzida pelo mesmo fator utilizado no limite local de velocidade, sem exceder o valor nominal; a aceleração nominal de vaguear é modulada pelo fator de mobilidade.
+O fator de mobilidade ($f$, atributo `factor_mobilidade` da associação MOBILIDADE_TERRENO) influencia a aceleração linear e o limite local de velocidade, exercendo uma influência mais acentuada sobre a primeira. A aceleração linear pretendida é multiplicada diretamente pelo fator de mobilidade, enquanto o limite local de velocidade é multiplicado pelo fator efetivo:
+
+$$
+f_v(f)=
+\begin{cases}
+0, & f=0\\
+0.5+0.5f, & 0<f<1\\
+1, & f\geq 1
+\end{cases}
+$$
+
+Os limites absolutos do tipo de objeto prevalecem sempre. A aplicação ao limite local de velocidade evita a multiplicação cumulativa da velocidade. Em caso de empate de prioridade, seleciona-se o terreno com menor identificador. A velocidade de cruzeiro é reduzida pelo mesmo fator utilizado no limite local de velocidade, sem exceder o valor nominal; a aceleração nominal de vaguear é modulada pelo fator de mobilidade.
 
 A extensão comportamental do modelo inclui operadores definidos pelo utilizador para a soma e subtração de vetores, multiplicação por escalar e divisão por escalar, suportados por funções SQL ou PL/pgSQL. As funções de norma, normalização, produto escalar, limitação da magnitude e cálculo do vetor entre dois pontos permitem expressar diretamente as operações cinemáticas, de perceção, perseguição e fuga. A normalização do vetor nulo e a divisão por zero exigem tratamento explícito.
 
