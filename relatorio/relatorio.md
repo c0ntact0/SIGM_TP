@@ -123,7 +123,7 @@ A validação abrangeu as operações cinemáticas, mobilidade, perceção, comp
 
 # Interface e validação final
 
-A instalação automatizada cria a base sigm_tp com o cenário do objetivo 4, cinco objetos, oito fatores de mobilidade e dois pares associados. O arranque prepara o ambiente virtual Python e as dependências. O modo geral, CLI permite:
+A instalação automatizada cria a base sigm_tp com o cenário do objetivo 4, cinco objetos, oito fatores de mobilidade e dois pares associados. O arranque prepara o ambiente virtual Python e as dependências. De modo geral,o CLI permite:
 
 - **1. Configuração**: configurar tipos de terreno, tipos de objetos móveis, objetos móveis, fatores de mobilidade e associações de perseguição;
 - **2. Cenários**: consultar os componentes do cenário atual e carregar cenários;
